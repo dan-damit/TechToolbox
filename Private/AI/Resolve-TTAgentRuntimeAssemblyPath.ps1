@@ -11,9 +11,9 @@ function Resolve-TTAgentRuntimeAssemblyPath {
 
     $candidatePaths = @(
         (Join-Path $ModuleRoot 'AgentRuntime\TechToolbox.Agent\TechToolbox.Agent.dll'),
-        (Join-Path $ModuleRoot 'src\TechToolbox.Agent\bin\Release\net8.0\publish\TechToolbox.Agent.dll'),
-        (Join-Path $ModuleRoot 'src\TechToolbox.Agent\bin\Release\net8.0\TechToolbox.Agent.dll'),
-        (Join-Path $ModuleRoot 'src\TechToolbox.Agent\bin\Debug\net8.0\TechToolbox.Agent.dll')
+        (Join-Path $ModuleRoot 'src\TechToolbox.Agent\bin\Release\net10.0\publish\TechToolbox.Agent.dll'),
+        (Join-Path $ModuleRoot 'src\TechToolbox.Agent\bin\Release\net10.0\TechToolbox.Agent.dll'),
+        (Join-Path $ModuleRoot 'src\TechToolbox.Agent\bin\Debug\net10.0\TechToolbox.Agent.dll')
     )
 
     foreach ($candidatePath in $candidatePaths) {
@@ -33,8 +33,8 @@ function Resolve-TTAgentRuntimeAssemblyPath {
 # SIG # Begin signature block
 # MIImyAYJKoZIhvcNAQcCoIImuTCCJrUCAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCCJ4nnt8wiri9w+
-# Ia1htyk7MA1JTUfGDEd6ELWrjP79XaCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCDXFAtTs/SHVMsN
+# 5AVzT6w8+dr/R8RqiF6CuzJP0ZeqzaCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
 # 5+/bUOIIQBhaMA0GCSqGSIb3DQEBDAUAMGUxCzAJBgNVBAYTAlVTMRUwEwYDVQQK
 # EwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5jb20xJDAiBgNV
 # BAMTG0RpZ2lDZXJ0IEFzc3VyZWQgSUQgUm9vdCBDQTAeFw0yMjA4MDEwMDAwMDBa
@@ -211,31 +211,31 @@ function Resolve-TTAgentRuntimeAssemblyPath {
 # RGF0YSBTeXN0ZW1zIFMuQS4xJDAiBgNVBAMTG0NlcnR1bSBDb2RlIFNpZ25pbmcg
 # MjAyMSBDQQIQaUxS13LZ+T2yWtALNyBsbTANBglghkgBZQMEAgEFAKCBhDAYBgor
 # BgEEAYI3AgEMMQowCKACgAChAoAAMBkGCSqGSIb3DQEJAzEMBgorBgEEAYI3AgEE
-# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCBX
-# NFQ3va/g0r0QzHkN67Cr2Uav+/NZ93NUdHkDO6zTnjANBgkqhkiG9w0BAQEFAASC
-# AYCPc65eRGlwb2g+4i2JdTK4b9UoPfWPnr2jzZFOAUYIndInzuRz0YB8yxq8yfRR
-# l8lOm0LToPRwPtBoRRDefxn1dUTWRe22FFjmxQCBnRBpT9Cx7RAxfKgoC6Kohcju
-# +LooR1u9scbb/6o9KOT280ZharC26i3fzNf9xdChJiLTf6fEBUMYjbCw0OCwqEJ+
-# vjmbr7sFyGbeuhvFgbH7/Ho5rDdiZdB2TPvb0HwrLRM1Sc5Xjmccnd2P+85ORZJM
-# PxwOMhRQM9RFHpev/axDqC+pKFP1AJFesjnN8xIpm8PqlcnQrO9+eZ/BEeM0XeAm
-# 6PrU2N4BTft9SFSrZMwnKrQcCdJMKXJtwNFF7Lw3DMK9n+fM3M2iRIhMnXYsu9t+
-# DOO+tbhHHQj25nzkZIDNQrdtKRUvUdjnVl8EFDVhcFgRnHJTTLaDZMYX3S432tJB
-# KE/LsiKUJiRkDxvTt1NrSwBxFlH60oo2132MghncdY4V/na7WKjvS6AP5jN4SR/f
-# 2nmhggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
+# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCA6
+# emdbI+DXmJNmOencPGjMmZEmtyi2WDbztJD9jdFNpjANBgkqhkiG9w0BAQEFAASC
+# AYApUAQeSijrZDrwsVa+Sx4E+8LJ53RKbsAuBxBfSbgUBxRKbphJlx80djAIlDpQ
+# HuiMRu05WWxbeG46W/5lKjXzSNcTL51V9s5gk7KFJd+5oKXMYg5cK7xsrEG1H/pS
+# Kh57lGnPys5LhUNSrRoho6WIyDtVtN8LIH7E0GcXQaOOTHs/XZg7Da/NpGgJD1DY
+# auGvOREkFc+fYDy2cianIfxFmTE6tbTY07hV+bDm0CM8F2h5fkCPVOo1jjYjz5aW
+# IvNcoX295uNewLs7eHPB7d6djcVMvKgYTwyns7Xe3dD0Ip1C5OnRofe+IejaUJxN
+# nkQUuIKtNkOzpIK7Au+5zN8e7AiEmn4U8VJnCUcKATXmIsS4C/sWSwuZG8G+h3bt
+# kyoKzmjkSUjN6d441EAKGdL9Za/85Pin5omSNO5vXCTboEmWfaGZ5F98wPOTvKZx
+# fT4THnO+RVACsKnnOxFnS+H42ToEsP/YxHugmxV2Q4+ztIE+O2B9p8TBtcGBSqlS
+# 0qGhggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
 # UzEXMBUGA1UEChMORGlnaUNlcnQsIEluYy4xQTA/BgNVBAMTOERpZ2lDZXJ0IFRy
 # dXN0ZWQgRzQgVGltZVN0YW1waW5nIFJTQTQwOTYgU0hBMjU2IDIwMjUgQ0ExAhAI
 # T9wzT35FTtvDD4/5khg1MA0GCWCGSAFlAwQCAQUAoGkwGAYJKoZIhvcNAQkDMQsG
-# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMTA4MTg1NzQzWjAvBgkqhkiG
-# 9w0BCQQxIgQgHOd/xnugfNVg3R5Gc0EF1z9QFVmiEyX8///0sgHaSVowDQYJKoZI
-# hvcNAQEBBQAEggIAL1y+mS2R0h5t/9gKEfP7V5LAqXqtaRoAs/OP7eEboAeYy2Ta
-# +gs89oLzhVMDz6s/GjS6g6ZkyV73A8FQLqjBQ3adtwManEgvucZPwWgb6iCzOBqa
-# 2LvL5abXEHJe/9vsXacEQAdL2BpcFqL8TtOIvjR/mzKIjfG82PScQcHJVKPpM4zY
-# GNAPRbCDk5Yf1D1wbkGh2eKtNXZpeoF2pYl3TWdPqQdMqFIJ3RTMudp86/lAEN/l
-# RqDBoMIVriyKGMyegLV7Ckjd3f+wDUxGHb0+84OauzEPPh8pe/vB/fURM40w881G
-# Osk37vZUJwMlalQ8nOZq1Mwtc6s5OvAklaHoxMGVnggdOcGjJtsU8kECFIi8dCkj
-# WP1heNXKK8+HK6DS5U/Ql2545gopNDMuJQXklVyj5E4hE93yNn3jXJLtPPpluuj9
-# SogYAHZc1syk+26nsVH7XBb856bEy9B4E3al2Ixu3b/dBCjLxruqEuMwO9w3dJ4b
-# 2mBGFLWQf9BqAI5B4MMLD9gKd5EfVYKFrWp8cjvUIE15YtSkpcw2hZtZhv2YLXI7
-# NQYDxV+iWYzSQjDH5BXPJf8D7TDWT4PfcrGuVGa3k40RASxNBpqOSxpuwkjHhjfx
-# iwsSRnrue3y0ZSUSp/w7Rypzspo28naaeW+9yBilVrZOflsoa9TkEwnESMw=
+# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjAzMDQyMDA5WjAvBgkqhkiG
+# 9w0BCQQxIgQg1KdVQ6qKASNm8RsoNBI+lGaZP1r3Y3LQIlXgDWwXCDIwDQYJKoZI
+# hvcNAQEBBQAEggIAl4B78brhRxTRlWjRz7dqXi5VM+B8lSDyaUhpQiX/vjDwDf31
+# vphrBM/PsOUECTxbCZfCfGdN4D97CogaHtmPRDugSyY3ZZEjj0vPVzr/bgZYZd7Z
+# yzZhQX+bP1a4YlVRygPWqpocduXNcrKGuGCE+QrQPfMyJle4XHbKD+gMgydEAhWk
+# srKsyCskv3cM0AmxWjdHNBmB8R/PIU6xtY7/UZ+oDI4HYV5whE4dOk0VUbt7aP1w
+# i5xl9iIJ7kDHmpkZ1ChN000aX0H7P68e7CrA2PtcnJ3szpxga8QKpXofLwIR2E2M
+# 3j9KCJMFBsvarv+ZQw5L0h9nMuXaYCq304czzZnDO+LBUvVmrbUfWhTmDQQzp1gy
+# cxARNLd93PYxRTJyDj4OutuT8SSNF0VoZaHhuCG/loObRS+rKlEWVkNLign9f6yL
+# igBgu942O5Eh4kw+yyDySd/Zdvry8/A7tTtcPcQ7k2Y+vaS5ZwrtNqpV/4aip4qv
+# WlHm/UGePWLZBIuJae+Ithcw5vm8Dwc8y0PPTApIrvSq8dAzv6wj/x3vrcwg8hmt
+# TQQLP0fmKp/KoE/OnIkscVJnhUZpV2jgr0go9vM5agDQ2BPUx4pjQ8Ci/AR1IDqW
+# HHfMsEhwQuuVl0O+o8nL4XTH/I819DXrTaHU2eeDrA9JW89xNUatK9A4gwg=
 # SIG # End signature block

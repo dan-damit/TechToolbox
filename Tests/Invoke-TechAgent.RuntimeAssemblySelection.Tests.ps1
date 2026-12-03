@@ -38,9 +38,9 @@ Describe 'Invoke-TechAgent runtime assembly selection' {
         try {
             $files = @{
                 'AgentRuntime\TechToolbox.Agent\TechToolbox.Agent.dll'                   = 'packaged';
-                'src\TechToolbox.Agent\bin\Release\net8.0\publish\TechToolbox.Agent.dll' = 'published';
-                'src\TechToolbox.Agent\bin\Release\net8.0\TechToolbox.Agent.dll'         = 'release';
-                'src\TechToolbox.Agent\bin\Debug\net8.0\TechToolbox.Agent.dll'           = 'debug'
+                'src\TechToolbox.Agent\bin\Release\net10.0\publish\TechToolbox.Agent.dll' = 'published';
+                'src\TechToolbox.Agent\bin\Release\net10.0\TechToolbox.Agent.dll'         = 'release';
+                'src\TechToolbox.Agent\bin\Debug\net10.0\TechToolbox.Agent.dll'           = 'debug'
             }
 
             New-TestRuntimeLayout -Root $runtimeRoot -Files $files
@@ -61,13 +61,13 @@ Describe 'Invoke-TechAgent runtime assembly selection' {
 
         try {
             $files = @{
-                'src\TechToolbox.Agent\bin\Release\net8.0\publish\TechToolbox.Agent.dll' = 'published';
-                'src\TechToolbox.Agent\bin\Release\net8.0\TechToolbox.Agent.dll'         = 'release';
-                'src\TechToolbox.Agent\bin\Debug\net8.0\TechToolbox.Agent.dll'           = 'debug'
+                'src\TechToolbox.Agent\bin\Release\net10.0\publish\TechToolbox.Agent.dll' = 'published';
+                'src\TechToolbox.Agent\bin\Release\net10.0\TechToolbox.Agent.dll'         = 'release';
+                'src\TechToolbox.Agent\bin\Debug\net10.0\TechToolbox.Agent.dll'           = 'debug'
             }
 
             New-TestRuntimeLayout -Root $runtimeRoot -Files $files
-            $expectedPath = (Resolve-Path -LiteralPath (Join-Path $runtimeRoot 'src\TechToolbox.Agent\bin\Release\net8.0\publish\TechToolbox.Agent.dll')).Path
+            $expectedPath = (Resolve-Path -LiteralPath (Join-Path $runtimeRoot 'src\TechToolbox.Agent\bin\Release\net10.0\publish\TechToolbox.Agent.dll')).Path
 
             Resolve-TTAgentRuntimeAssemblyPath -ModuleRoot $runtimeRoot | Should -BeExactly $expectedPath
         }
@@ -84,12 +84,12 @@ Describe 'Invoke-TechAgent runtime assembly selection' {
 
         try {
             $files = @{
-                'src\TechToolbox.Agent\bin\Release\net8.0\TechToolbox.Agent.dll' = 'release';
-                'src\TechToolbox.Agent\bin\Debug\net8.0\TechToolbox.Agent.dll'   = 'debug'
+                'src\TechToolbox.Agent\bin\Release\net10.0\TechToolbox.Agent.dll' = 'release';
+                'src\TechToolbox.Agent\bin\Debug\net10.0\TechToolbox.Agent.dll'   = 'debug'
             }
 
             New-TestRuntimeLayout -Root $runtimeRoot -Files $files
-            $expectedPath = (Resolve-Path -LiteralPath (Join-Path $runtimeRoot 'src\TechToolbox.Agent\bin\Release\net8.0\TechToolbox.Agent.dll')).Path
+            $expectedPath = (Resolve-Path -LiteralPath (Join-Path $runtimeRoot 'src\TechToolbox.Agent\bin\Release\net10.0\TechToolbox.Agent.dll')).Path
 
             Resolve-TTAgentRuntimeAssemblyPath -ModuleRoot $runtimeRoot | Should -BeExactly $expectedPath
         }
@@ -106,11 +106,11 @@ Describe 'Invoke-TechAgent runtime assembly selection' {
 
         try {
             $files = @{
-                'src\TechToolbox.Agent\bin\Debug\net8.0\TechToolbox.Agent.dll' = 'debug'
+                'src\TechToolbox.Agent\bin\Debug\net10.0\TechToolbox.Agent.dll' = 'debug'
             }
 
             New-TestRuntimeLayout -Root $runtimeRoot -Files $files
-            $expectedPath = (Resolve-Path -LiteralPath (Join-Path $runtimeRoot 'src\TechToolbox.Agent\bin\Debug\net8.0\TechToolbox.Agent.dll')).Path
+            $expectedPath = (Resolve-Path -LiteralPath (Join-Path $runtimeRoot 'src\TechToolbox.Agent\bin\Debug\net10.0\TechToolbox.Agent.dll')).Path
 
             Resolve-TTAgentRuntimeAssemblyPath -ModuleRoot $runtimeRoot | Should -BeExactly $expectedPath
         }
@@ -128,17 +128,17 @@ Describe 'Invoke-TechAgent runtime assembly selection' {
 
         try {
             $files = @{
-                'src\TechToolbox.Agent\bin\Release\net8.0\publish\TechToolbox.Agent.dll' = 'published';
-                'src\TechToolbox.Agent\bin\Release\net8.0\TechToolbox.Agent.dll'         = 'release';
-                'src\TechToolbox.Agent\bin\Debug\net8.0\TechToolbox.Agent.dll'           = 'debug'
+                'src\TechToolbox.Agent\bin\Release\net10.0\publish\TechToolbox.Agent.dll' = 'published';
+                'src\TechToolbox.Agent\bin\Release\net10.0\TechToolbox.Agent.dll'         = 'release';
+                'src\TechToolbox.Agent\bin\Debug\net10.0\TechToolbox.Agent.dll'           = 'debug'
             }
 
             New-TestRuntimeLayout -Root $runtimeRoot -Files $files
-            Set-TestRuntimeTimestamp -Root $runtimeRoot -RelativePath 'src\TechToolbox.Agent\bin\Debug\net8.0\TechToolbox.Agent.dll' -Timestamp ($base.AddMinutes(30))
-            Set-TestRuntimeTimestamp -Root $runtimeRoot -RelativePath 'src\TechToolbox.Agent\bin\Release\net8.0\TechToolbox.Agent.dll' -Timestamp ($base.AddMinutes(15))
-            Set-TestRuntimeTimestamp -Root $runtimeRoot -RelativePath 'src\TechToolbox.Agent\bin\Release\net8.0\publish\TechToolbox.Agent.dll' -Timestamp ($base.AddMinutes(5))
+            Set-TestRuntimeTimestamp -Root $runtimeRoot -RelativePath 'src\TechToolbox.Agent\bin\Debug\net10.0\TechToolbox.Agent.dll' -Timestamp ($base.AddMinutes(30))
+            Set-TestRuntimeTimestamp -Root $runtimeRoot -RelativePath 'src\TechToolbox.Agent\bin\Release\net10.0\TechToolbox.Agent.dll' -Timestamp ($base.AddMinutes(15))
+            Set-TestRuntimeTimestamp -Root $runtimeRoot -RelativePath 'src\TechToolbox.Agent\bin\Release\net10.0\publish\TechToolbox.Agent.dll' -Timestamp ($base.AddMinutes(5))
 
-            $expectedPath = (Resolve-Path -LiteralPath (Join-Path $runtimeRoot 'src\TechToolbox.Agent\bin\Release\net8.0\publish\TechToolbox.Agent.dll')).Path
+            $expectedPath = (Resolve-Path -LiteralPath (Join-Path $runtimeRoot 'src\TechToolbox.Agent\bin\Release\net10.0\publish\TechToolbox.Agent.dll')).Path
             Resolve-TTAgentRuntimeAssemblyPath -ModuleRoot $runtimeRoot | Should -BeExactly $expectedPath
         }
         finally {
@@ -156,14 +156,14 @@ Describe 'Invoke-TechAgent runtime assembly selection' {
         try {
             $files = @{
                 'AgentRuntime\TechToolbox.Agent\TechToolbox.Agent.dll'           = 'packaged';
-                'src\TechToolbox.Agent\bin\Release\net8.0\TechToolbox.Agent.dll' = 'release';
-                'src\TechToolbox.Agent\bin\Debug\net8.0\TechToolbox.Agent.dll'   = 'debug'
+                'src\TechToolbox.Agent\bin\Release\net10.0\TechToolbox.Agent.dll' = 'release';
+                'src\TechToolbox.Agent\bin\Debug\net10.0\TechToolbox.Agent.dll'   = 'debug'
             }
 
             New-TestRuntimeLayout -Root $runtimeRoot -Files $files
             Set-TestRuntimeTimestamp -Root $runtimeRoot -RelativePath 'AgentRuntime\TechToolbox.Agent\TechToolbox.Agent.dll' -Timestamp ($base.AddMinutes(-10))
-            Set-TestRuntimeTimestamp -Root $runtimeRoot -RelativePath 'src\TechToolbox.Agent\bin\Release\net8.0\TechToolbox.Agent.dll' -Timestamp ($base.AddMinutes(15))
-            Set-TestRuntimeTimestamp -Root $runtimeRoot -RelativePath 'src\TechToolbox.Agent\bin\Debug\net8.0\TechToolbox.Agent.dll' -Timestamp ($base.AddMinutes(30))
+            Set-TestRuntimeTimestamp -Root $runtimeRoot -RelativePath 'src\TechToolbox.Agent\bin\Release\net10.0\TechToolbox.Agent.dll' -Timestamp ($base.AddMinutes(15))
+            Set-TestRuntimeTimestamp -Root $runtimeRoot -RelativePath 'src\TechToolbox.Agent\bin\Debug\net10.0\TechToolbox.Agent.dll' -Timestamp ($base.AddMinutes(30))
 
             $expectedPath = (Resolve-Path -LiteralPath (Join-Path $runtimeRoot 'AgentRuntime\TechToolbox.Agent\TechToolbox.Agent.dll')).Path
             Resolve-TTAgentRuntimeAssemblyPath -ModuleRoot $runtimeRoot | Should -BeExactly $expectedPath
@@ -182,15 +182,15 @@ Describe 'Invoke-TechAgent runtime assembly selection' {
 
         try {
             $files = @{
-                'src\TechToolbox.Agent\bin\Release\net8.0\TechToolbox.Agent.dll' = 'release';
-                'src\TechToolbox.Agent\bin\Debug\net8.0\TechToolbox.Agent.dll'   = 'debug'
+                'src\TechToolbox.Agent\bin\Release\net10.0\TechToolbox.Agent.dll' = 'release';
+                'src\TechToolbox.Agent\bin\Debug\net10.0\TechToolbox.Agent.dll'   = 'debug'
             }
 
             New-TestRuntimeLayout -Root $runtimeRoot -Files $files
-            Set-TestRuntimeTimestamp -Root $runtimeRoot -RelativePath 'src\TechToolbox.Agent\bin\Release\net8.0\TechToolbox.Agent.dll' -Timestamp ($base.AddMinutes(10))
-            Set-TestRuntimeTimestamp -Root $runtimeRoot -RelativePath 'src\TechToolbox.Agent\bin\Debug\net8.0\TechToolbox.Agent.dll' -Timestamp ($base.AddMinutes(30))
+            Set-TestRuntimeTimestamp -Root $runtimeRoot -RelativePath 'src\TechToolbox.Agent\bin\Release\net10.0\TechToolbox.Agent.dll' -Timestamp ($base.AddMinutes(10))
+            Set-TestRuntimeTimestamp -Root $runtimeRoot -RelativePath 'src\TechToolbox.Agent\bin\Debug\net10.0\TechToolbox.Agent.dll' -Timestamp ($base.AddMinutes(30))
 
-            $expectedPath = (Resolve-Path -LiteralPath (Join-Path $runtimeRoot 'src\TechToolbox.Agent\bin\Release\net8.0\TechToolbox.Agent.dll')).Path
+            $expectedPath = (Resolve-Path -LiteralPath (Join-Path $runtimeRoot 'src\TechToolbox.Agent\bin\Release\net10.0\TechToolbox.Agent.dll')).Path
             Resolve-TTAgentRuntimeAssemblyPath -ModuleRoot $runtimeRoot | Should -BeExactly $expectedPath
         }
         finally {
@@ -224,8 +224,8 @@ Describe 'Invoke-TechAgent runtime assembly selection' {
 # SIG # Begin signature block
 # MIImyAYJKoZIhvcNAQcCoIImuTCCJrUCAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCD9z3Z8CqY7JsIN
-# fdEw26cwqILYzvFc1MPZs8nMimkjbKCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCCPZPetg4cwknYR
+# Z0KxyvxbICdoJhOn7hG3ZdiqVj8WwKCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
 # 5+/bUOIIQBhaMA0GCSqGSIb3DQEBDAUAMGUxCzAJBgNVBAYTAlVTMRUwEwYDVQQK
 # EwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5jb20xJDAiBgNV
 # BAMTG0RpZ2lDZXJ0IEFzc3VyZWQgSUQgUm9vdCBDQTAeFw0yMjA4MDEwMDAwMDBa
@@ -402,31 +402,31 @@ Describe 'Invoke-TechAgent runtime assembly selection' {
 # RGF0YSBTeXN0ZW1zIFMuQS4xJDAiBgNVBAMTG0NlcnR1bSBDb2RlIFNpZ25pbmcg
 # MjAyMSBDQQIQaUxS13LZ+T2yWtALNyBsbTANBglghkgBZQMEAgEFAKCBhDAYBgor
 # BgEEAYI3AgEMMQowCKACgAChAoAAMBkGCSqGSIb3DQEJAzEMBgorBgEEAYI3AgEE
-# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCBP
-# K+YvIkldf74dtq0YSeyD3iWOiMeoWTP3kjx7LlKiUDANBgkqhkiG9w0BAQEFAASC
-# AYBsgtd5ws2J0boxDuAR8miM8eCIT9D/XawIu/3XrFlRq/R5POFWgfAf07uYnSET
-# k3fLwZdohu+BOA2I68aliTTK5vQGK++lvSI+XHxrmIk9hYQNXQb4PzDQahiltbhq
-# gT3HS00Ho/2C/Q0raJNNvbY1ZNaFLsawFOJgJhX2q8WGrExBJFhlAcbAHW1DyWAr
-# cP4WXeupYxLK0JnQrKqD2em1QLFME049OjIfpRAAic/tb6YFzLj+JtJ3BmpjeLhY
-# e+70d1Nre7knRfMTuC+bolkH2gECWrpR8vXoNOE8SdWdoa8lHf4haXqzIG14w0G5
-# dodSLvsMm6yjNhnCLrHybAGs2QcNdkDOI0NtsQpRDsnKqODZgGOCnA/57X5B2Fyl
-# f3XovhEcfGZapcOCexJ8aNwmfsHHxJURrIaCNf3w0GVhLqdsPKdDHbSF3UZ5PXqz
-# OOSSMLW4Ugjv1oi3gd9d677fzPQi+/PKjVuztPWlnhvhAYA57CKjaejbkadq7g2S
-# qsuhggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
+# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCBF
+# UdOUIDR2m7kt7XJjlMqPGbDxObpUjbfTYRDvOooCmzANBgkqhkiG9w0BAQEFAASC
+# AYAGi8E3FNfZQGS7YcFSsYKFpKDs6m7PIw3KlSCckhdpMbjJQkmsqD+211Xoi/QQ
+# wpCm0rSGcWvRKR+ND0p+HgHTUWR416pwIwMwIJ8uTx/tuQmO7N33Q5dna2883j1i
+# 7Uo+tfodh84kNvyoPaYn6dpSPnHBFKIYR24nch672R9v4CSL9K6zHTJJwbY7pnTV
+# gE45yxMIY7Bc8DprZqM9L1sMPXlPOROnbo7OXN5ZXu1g/iyiwZi2AwKd8cKcQDP4
+# ot07+3804ip/X+XdImj5AtKayTg24FiBFHw/vFPrIN9TR41w3BauVwqNp4FvJNtN
+# SsaP+LPH7z/KkmYsyrCn8T1L5+SEm/XZ2tVrushiClLX91HDr4s6r0qK3h8C+q5g
+# DtAorJ88otZkXQNPF7Gfs4Xou/B9sa59kZ2AwZ3QqJeX8fk8MOGqIBbq2qY/Vizd
+# 8sR5FH82z2d5uGk6qgJXb5q1SR6uHmhjHi4keobXbHgSOfNW0Mbz2dQIhWv6PFlD
+# pmChggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
 # UzEXMBUGA1UEChMORGlnaUNlcnQsIEluYy4xQTA/BgNVBAMTOERpZ2lDZXJ0IFRy
 # dXN0ZWQgRzQgVGltZVN0YW1waW5nIFJTQTQwOTYgU0hBMjU2IDIwMjUgQ0ExAhAI
 # T9wzT35FTtvDD4/5khg1MA0GCWCGSAFlAwQCAQUAoGkwGAYJKoZIhvcNAQkDMQsG
-# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMTI3MjIxNTQzWjAvBgkqhkiG
-# 9w0BCQQxIgQgI4XDAb2Eog5dlB7cIOGGIFq9YYK7n1+FgV1XtF7XDo8wDQYJKoZI
-# hvcNAQEBBQAEggIAm7MkRleL9OVGZEjn4io80gp3O/aZsaLrwPwUy3ovi2xHt0xb
-# x4drgFBHpOX/s1bTiZMmnjTQOMPartJLXACzueqzF+3B/3jMsqWgSxzA/pDnQOmo
-# t7vWulPDPMHQIidPNHI+h8NKW8qos5GGcVM+0OnNz6FLFK3hAPEmzeJEcb+3HUmY
-# robki4KZIOgOSKf3PdseA/7VAoS73BsCIieYm3ufJ/K9eufT3QpwTB99cv2Dv4a8
-# xUcWkxOscL9FtIJVbrrM6+uuulYET+r4n3hTwrXLJx4lQI0aymASp5X75v1PtZUr
-# tyGi/isQI0WGN0Air7SkBLsPvVYQCDUqaolTMsxmZtoIv9k5r1EzVL6dQV48SGaW
-# Y97z8RM/wm+gUeNfz2L9THodlUaEo/3NKBtMdsxMhtDUvurM7QJaLChEfOMLihPA
-# YMLuVAxQATe4PIEvk/D0af3O7bsp8S6bePhL4hdGOu8DvB8Pmrgj+EaoFbBuwZkM
-# hcFzRrNHLBQiOa3tIfv41xQ5mJRt5fTuTlx2MkLpdsj/EokmaqBb0Lb6+vAzpqqm
-# G8u6v5cNJnbRem+BdnL0ADoFE1t+liIi6pvYk+dYhd12TYGUtGXRcjRU/SLCs9ax
-# hBwW38S1zAcuTRrXtntfDMouMZB1iX+NnqvsmVoY33s8Vk+xCfMBF2FbjsM=
+# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjAzMDQyMDIxWjAvBgkqhkiG
+# 9w0BCQQxIgQgYQX8UfSigDcRQE8SKCy8OgsCwCk7Y41ndPZ47+USVrUwDQYJKoZI
+# hvcNAQEBBQAEggIAI9rLKZU7s+BTInysoi778qh2u3KZRTr0WnYzff+zwv++bvM0
+# 8t8/+yMyOO4N+iBzQeNKPZqtP2gOcT4CQGgT1VJEMhAcW97trZZeColZkIEhrMSe
+# YLUxqCj4iTqaA2A5VXM8+ESDRnb+OsO/y2u9B35IrD8ZLSl415pw4bKnHmRnP0xN
+# +NnUfRMvgyVQXrE60yJet701p50NSmQGd/mYiMqldCyZgkB7bgzD0QUEt7X2hlDg
+# 2/4oGEytgpABXNOeS4FeVxiq489HGKM+f6SNFK1Z2rLG31fXgQ1TrMLWoICbJE0a
+# 2C0eHPx03u9neUo1hDO3qj3I4pqm3YkQUUXW/+WK3y/nU0EjM50FnwdGZ8jltlip
+# YblxHLdkSmy5Fq4U9rbBXafFpyU5/5g9ocH3BC75UnyHjFvRfoSTCCvBlQpmRDl3
+# +uGuviInXHzfNeHILW0aqkmJtiIJbtadgNbC76cJjcJqReNdgB9zPOcs7pWmf6xT
+# kny6m165RkqI1p+/EssKGOh76gyOTJXaXC2RYpaWFzhdjhIZ+t9te1bS325MqVQg
+# 1/QTpHYAtbmlBvRKpUlzjaevtUHuPno99ypprEMtGrXE6JRuCG99698d4ORc5c1T
+# ia7K9xr4CujkS6QHKseE+mI+Ge0PtYYpqFSTbRi9Wgf/0T3Ft7W+xI2V6Jw=
 # SIG # End signature block

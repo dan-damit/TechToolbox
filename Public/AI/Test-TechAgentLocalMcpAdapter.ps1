@@ -15,8 +15,8 @@ function Test-TechAgentLocalMcpAdapter {
     $adapterCandidates = @(
         $env:TT_AGENT_LOCAL_MCP_ADAPTER_PATH,
         (Join-Path $moduleRoot 'AgentRuntime\TechToolbox.LocalMcpAdapter\TechToolbox.LocalMcpAdapter.dll'),
-        (Join-Path $moduleRoot 'src\TechToolbox.Agent\TechToolbox.LocalMcpAdapter\bin\Release\net8.0\publish\TechToolbox.LocalMcpAdapter.dll'),
-        (Join-Path $moduleRoot 'src\TechToolbox.Agent\TechToolbox.LocalMcpAdapter\bin\Release\net8.0\TechToolbox.LocalMcpAdapter.dll')
+        (Join-Path $moduleRoot 'src\TechToolbox.Agent\TechToolbox.LocalMcpAdapter\bin\Release\net10.0\publish\TechToolbox.LocalMcpAdapter.dll'),
+        (Join-Path $moduleRoot 'src\TechToolbox.Agent\TechToolbox.LocalMcpAdapter\bin\Release\net10.0\TechToolbox.LocalMcpAdapter.dll')
     ) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
 
     $adapterDll = $adapterCandidates |
@@ -34,7 +34,7 @@ function Test-TechAgentLocalMcpAdapter {
             throw 'Local MCP adapter failed to build.'
         }
 
-        $adapterDll = (Join-Path $moduleRoot 'src\TechToolbox.Agent\TechToolbox.LocalMcpAdapter\bin\Release\net8.0\TechToolbox.LocalMcpAdapter.dll')
+        $adapterDll = (Join-Path $moduleRoot 'src\TechToolbox.Agent\TechToolbox.LocalMcpAdapter\bin\Release\net10.0\TechToolbox.LocalMcpAdapter.dll')
     }
 
     $payload = '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
@@ -82,8 +82,8 @@ function Test-TechAgentLocalMcpAdapter {
 # SIG # Begin signature block
 # MIImyAYJKoZIhvcNAQcCoIImuTCCJrUCAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCAnFbVr2LogsZxi
-# jL9+y9iBRTPUSfRMx9kH8dwYU4rFIqCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCAM8XqN5ftBupoD
+# CuN95J8/FG6D2XVQwgYMVoT/iGamaqCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
 # 5+/bUOIIQBhaMA0GCSqGSIb3DQEBDAUAMGUxCzAJBgNVBAYTAlVTMRUwEwYDVQQK
 # EwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5jb20xJDAiBgNV
 # BAMTG0RpZ2lDZXJ0IEFzc3VyZWQgSUQgUm9vdCBDQTAeFw0yMjA4MDEwMDAwMDBa
@@ -260,31 +260,31 @@ function Test-TechAgentLocalMcpAdapter {
 # RGF0YSBTeXN0ZW1zIFMuQS4xJDAiBgNVBAMTG0NlcnR1bSBDb2RlIFNpZ25pbmcg
 # MjAyMSBDQQIQaUxS13LZ+T2yWtALNyBsbTANBglghkgBZQMEAgEFAKCBhDAYBgor
 # BgEEAYI3AgEMMQowCKACgAChAoAAMBkGCSqGSIb3DQEJAzEMBgorBgEEAYI3AgEE
-# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCAw
-# yZ5GToMt8WUwtWhcALUNrL645Jt8soldIdfHeAu/ljANBgkqhkiG9w0BAQEFAASC
-# AYDNu+C0I1sdvWOx+Pyv1qJWQgrLdOnvRfKDEEW75SM0Ehkcnee4ifbU9NuHhnTm
-# uDkNFhurXE5ft6shh8AJK7QsPqDZSFhiRXXyatNFZOPIRhbiXz5hLgh4gPRutDn+
-# RkZ+/5AmP6YvWipuPJzARorIwljPoh6R+fMlp/0b/Po0Es1v2aa5ZftIOeB6bvCq
-# ezwNPHo2KTPNgRG4yEj0jRpVZeAxSk12lKvqon2wjKhyTlNoeSPK9SPfgAqxnmIx
-# Vnl4hxVOl0RGiMwRDoHRRmyhXU6i7jqNXWjn00jPdUvZovQBkqDy/Xovaa+5VjJn
-# +wqjbjXWMe9k0x8yu/BU8tNmM/+7IE0hSYOfkEjwahVwBuBaZHS23jBCEHq+kDTk
-# uYiIrDzziR5WnmD28E/JMUFcH893ZNaWzyRNUTy2Aks+jPAUfiu3P64NXeh7TS34
-# N4ZpEgoj9u2hv47i1pLAJQ2907xzBZcCBoXmwx06+/xf3l7QGqg9Fn3ZL3xJPYuK
-# gJ6hggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
+# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCCr
+# MzlsgEie0XU4Ea/xt/cY+g5ZWoiu+JW+SCQ4BhDttTANBgkqhkiG9w0BAQEFAASC
+# AYBdoaC1YBo6GfGWPr5A5GNogBbig6ZWFfhjGCGHXxVVmq8YnEaw2el2PwvpzB9e
+# 1ZrwiXqi+ZXkRcPog43ELRuADeoKor7ydPWTCF1Sg+Hjd3+QgaHQdnpI3zQVe0Rk
+# d+ZLr0JcckfSF4IN+Q6MeFZX1vaa43lP2PRuIbV9U2tTZl4y+nAXZUd/3+oMdjFa
+# YAY5A1zNFF0AiqkllxpsaYwVcLbnoe1YU7k6kxlYZr6WXwVOl5C0JoQDJYaiB0zB
+# QTSUuk/KNzIPM3nndfRA0MUYJdw2+8vh7ruA8to2/dsFbwDrTg25GSp1dQi/JgYf
+# c04Kh+Sa2QmzoVdYAsm9VF+9bqVf6tYiDE6EOv8D/TnLUmvtw+aY6Ww4klNQAFr2
+# XTGVxKuK8kKPqepvUb4EH0clTnatXMBEOIwHlZ39FJDr1QVMJOaDCDNuV+Fvw+lm
+# xMO9WVvXZ9fw3NNOQuqDL2EYN2PlfVsI5T6TmfhMZ50J8C/jPV3vy/xMhbQOnAIA
+# pTihggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
 # UzEXMBUGA1UEChMORGlnaUNlcnQsIEluYy4xQTA/BgNVBAMTOERpZ2lDZXJ0IFRy
 # dXN0ZWQgRzQgVGltZVN0YW1waW5nIFJTQTQwOTYgU0hBMjU2IDIwMjUgQ0ExAhAI
 # T9wzT35FTtvDD4/5khg1MA0GCWCGSAFlAwQCAQUAoGkwGAYJKoZIhvcNAQkDMQsG
-# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMTI3MjIxNDEwWjAvBgkqhkiG
-# 9w0BCQQxIgQg+Zv/J8MdM6fnVRV2516Lqoz9oOguBkuJmiDB2LVyp/kwDQYJKoZI
-# hvcNAQEBBQAEggIAOXlU7KEL3dgZJwNMMUN76RTHCY8L3ZQEi4GPFH46jG9A1NVQ
-# ZxG3mh/TyXKvHl6CpGdiqk53dkeZB7jksf+6DN4piGfMLPyosZxJSglG7j3cORyL
-# mgc3mp2e6PCrdAC8MrlWPsu2lfX0QJgnTyvqMDpeU8Nr5pXkrN+Um9Eih8Aem9na
-# 2yHfYGUCHdMbe29V/W8AtrpvMcB0NCykUKmIIYDaYzMtv3+4YShYT/XLAYMEAEYv
-# wceNe0uGgZrc0KMU4VVE99eurfId+YMOplVdbNtYqawNFs9zzgJmQuQ22W3r3QnT
-# +VdYQD7F59Jf7Rey8rbyzWvrJQDk7xG1YeJ9h8Nuk+vM14b1u8wFF7LtikXy9CdC
-# NSrpORihgsIuxft7yjfJp2aZs8nB6Jesy5ZiR9rpV5bhxl+t/PyWMWuhrXa06HVk
-# 2EhA1v6QU6oAk5E4BdVWCNjxpC0KcMRFqtPHzRVdU/cf/UcBnAHVA98ddF65hdPD
-# pOp8MlmbV97x4HdehyTD15GszuOcOJ6y0NWYIVaLgB5ye7/an42k+29wFMbKmkUi
-# sAB8KIvcrYc9N7kGGjthjU4NW4eVIBJDSit/v4IFWAfDXC6mcAha0Mp3xTxffI6N
-# cRhb71PwK5im3pOauGeBzml9XxXvg3D8ou0KENFvAk6Kw56Smw2N/nBaW2g=
+# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjAzMDQyMDExWjAvBgkqhkiG
+# 9w0BCQQxIgQgUxKRVCIkaNUyIFA553qQn0UoyvWZTQmIUV3xM03GTpgwDQYJKoZI
+# hvcNAQEBBQAEggIAkcYh2DC6cDxD9jk4EfIikkbyWn9VBjUreQolWKj09AeB4p1+
+# JAQ9xqoFVoGqj6NzJ74iGHEBqbZeg7tIOO81JB1PBJfsKRFwLtADzIkEVogkUzZT
+# GV0v00sXAZc+hh6rmi3PC0tUSED6+Eruu53H8kkoaY0j761APKmy2r7T3SOSyG85
+# t7oPEo48yJbTBac3wGJ4XTyM0lJYCWQHvpnkPaIFsth5dOSBPQVmYvRnd4VZT6er
+# 40rBbhvSXmdvr9fLcGJ09C+Vc+avv+jvglMiTGWgGctUHCIHSRMXmVZFVwIMC/fN
+# lzYnmvfOvZqdmY5tKEs8kQWA1iP7JNfOYuv+ERn6Dgc/vHi3ThLA7t+fNhKA4H1D
+# Q/puzXrl9ozT6m6jkBtBuZ4+WkQoEOgpKlWUjYQ07nQq1rINKzGNP+7v0sE9XYoW
+# XNDboj4d3PbDxIUew37Csq0H5LPzQprZFgWL7XTjU+8sSwznd2cZ5jkFzLGFFom2
+# iC/z6DQXtSelrcU2sdqyn8OGBMwkDhnftMu0RdPUgZGO78No7W7hoUS4acinYjGW
+# g/b7toyJ9pvBFS7HwoOgsjXKgCT4VpY6sn3nT+6SlUQBfv5VUgud/o+zDfoz7WQJ
+# iZhOZiTkdERejHBLLjnLqma60RhGBXsiyNp7CM3Rvt3N7siF7lx8jrQIju4=
 # SIG # End signature block

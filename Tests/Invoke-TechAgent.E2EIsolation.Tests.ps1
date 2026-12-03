@@ -45,19 +45,19 @@ try{Mark 'module-import-started';$m=Import-Module $env:TT_TEST_MANIFEST -Force -
    }
    It 'redirects LOCALAPPDATA before normal import and isolates module/runtime state' {
       $root = $null; $before = Get-Inventory $script:liveRoot; $moduleBefore = [bool](Get-Module TechToolbox); $made = $false
-      try { $root = New-TTE2EOwnedRoot -Prefix 'tt-e2e-isolation-'; $made = $true; $exe = Resolve-Pwsh; $e = Start-Child $root $exe $script:manifest; $candidates = @((Join-Path $script:moduleRoot 'AgentRuntime\TechToolbox.Agent\TechToolbox.Agent.dll'), (Join-Path $script:moduleRoot 'src\TechToolbox.Agent\bin\Release\net8.0\publish\TechToolbox.Agent.dll'), (Join-Path $script:moduleRoot 'src\TechToolbox.Agent\bin\Release\net8.0\TechToolbox.Agent.dll'), (Join-Path $script:moduleRoot 'src\TechToolbox.Agent\bin\Debug\net8.0\TechToolbox.Agent.dll')); $expected = $candidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1; if (!$expected -or $expected -match '[\\/]bin[\\/]Debug[\\/]') { throw 'Expected packaged/published/Release runtime unavailable; stopping before Agent launch.' }; Assert-Evidence $e $root $expected; $e.PrivateNames | Should -Contain 'Resolve-TTAgentRuntimeAssemblyPath'; $e.PrivateNames | Should -Contain 'Invoke-TTAgentApprovalProtocolLine'; $e.PrivateNames | Should -Contain 'Read-TTAgentDestructiveApprovalResponse'; $e.PrivateNames | Should -Contain 'Get-TTAgentPostflightDecision'; $e.PublicCommand | Should -BeTrue; $e.ProcessId | Should -BeGreaterThan 0; $e.PowerShellVersion | Should -Not -BeNullOrEmpty; foreach ($p in $e.WritablePaths) { [IO.Path]::GetFullPath($p).StartsWith(([IO.Path]::GetFullPath($root).TrimEnd('\') + '\'), [StringComparison]::OrdinalIgnoreCase) | Should -BeTrue } }
+      try { $root = New-TTE2EOwnedRoot -Prefix 'tt-e2e-isolation-'; $made = $true; $exe = Resolve-Pwsh; $e = Start-Child $root $exe $script:manifest; $candidates = @((Join-Path $script:moduleRoot 'AgentRuntime\TechToolbox.Agent\TechToolbox.Agent.dll'), (Join-Path $script:moduleRoot 'src\TechToolbox.Agent\bin\Release\net10.0\publish\TechToolbox.Agent.dll'), (Join-Path $script:moduleRoot 'src\TechToolbox.Agent\bin\Release\net10.0\TechToolbox.Agent.dll'), (Join-Path $script:moduleRoot 'src\TechToolbox.Agent\bin\Debug\net10.0\TechToolbox.Agent.dll')); $expected = $candidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1; if (!$expected -or $expected -match '[\\/]bin[\\/]Debug[\\/]') { throw 'Expected packaged/published/Release runtime unavailable; stopping before Agent launch.' }; Assert-Evidence $e $root $expected; $e.PrivateNames | Should -Contain 'Resolve-TTAgentRuntimeAssemblyPath'; $e.PrivateNames | Should -Contain 'Invoke-TTAgentApprovalProtocolLine'; $e.PrivateNames | Should -Contain 'Read-TTAgentDestructiveApprovalResponse'; $e.PrivateNames | Should -Contain 'Get-TTAgentPostflightDecision'; $e.PublicCommand | Should -BeTrue; $e.ProcessId | Should -BeGreaterThan 0; $e.PowerShellVersion | Should -Not -BeNullOrEmpty; foreach ($p in $e.WritablePaths) { [IO.Path]::GetFullPath($p).StartsWith(([IO.Path]::GetFullPath($root).TrimEnd('\') + '\'), [StringComparison]::OrdinalIgnoreCase) | Should -BeTrue } }
       finally { Assert-Inventory $before (Get-Inventory $script:liveRoot); Assert-TTE2EParentEnvironmentUnchanged -Snapshot $script:parentEnvironment; [bool](Get-Module TechToolbox) | Should -Be $moduleBefore; if ($made -and (Test-Path $root)) { Remove-TTE2EOwnedRoot -Path $root -ExpectedPrefix 'tt-e2e-isolation-' }; if ($root) { Test-Path $root | Should -BeFalse } }
    }
    It 'fails closed if isolated-root creation fails' { $block = Join-Path ([IO.Path]::GetTempPath()) ('tt-e2e-block-' + [guid]::NewGuid().ToString('N')); [IO.File]::WriteAllText($block, 'fixture'); try { { [void](New-Item -ItemType Directory -Path (Join-Path $block 'child') -ErrorAction Stop) } | Should -Throw }finally { Remove-Item $block -Force } }
    It 'fails closed if pwsh resolution fails' { Mock Get-Command { $null } -ParameterFilter { $Name -eq 'pwsh' }; { Resolve-Pwsh } | Should -Throw '*cannot be resolved*' }
-   It 'rejects import, root escape, runtime provenance, and missing private helpers' { $root = Join-Path ([IO.Path]::GetTempPath()) 'test-root'; $runtime = Join-Path $script:moduleRoot 'AgentRuntime\TechToolbox.Agent\TechToolbox.Agent.dll'; $good = [pscustomobject]@{ImportSucceeded = $true; LocalAppData = $root; LocalDataRoot = (Join-Path $root 'TechToolbox'); CreatedPaths = @((Join-Path $root 'TechToolbox\Config')); PrivateLoaded = $true; PublicCommand = $true; RuntimeAssemblyPath = $runtime }; $mutations = @( { param($x)$x.ImportSucceeded = $false }, { param($x)$x.LocalAppData = [IO.Path]::GetTempPath() }, { param($x)$x.LocalDataRoot = [IO.Path]::GetTempPath() }, { param($x)$x.PrivateLoaded = $false }, { param($x)$x.RuntimeAssemblyPath = (Join-Path $script:moduleRoot 'src\TechToolbox.Agent\bin\Debug\net8.0\TechToolbox.Agent.dll') }); foreach ($m in $mutations) { $bad = $good.PSObject.Copy(); &$m $bad; { Assert-Evidence $bad $root $runtime } | Should -Throw } }
+   It 'rejects import, root escape, runtime provenance, and missing private helpers' { $root = Join-Path ([IO.Path]::GetTempPath()) 'test-root'; $runtime = Join-Path $script:moduleRoot 'AgentRuntime\TechToolbox.Agent\TechToolbox.Agent.dll'; $good = [pscustomobject]@{ImportSucceeded = $true; LocalAppData = $root; LocalDataRoot = (Join-Path $root 'TechToolbox'); CreatedPaths = @((Join-Path $root 'TechToolbox\Config')); PrivateLoaded = $true; PublicCommand = $true; RuntimeAssemblyPath = $runtime }; $mutations = @( { param($x)$x.ImportSucceeded = $false }, { param($x)$x.LocalAppData = [IO.Path]::GetTempPath() }, { param($x)$x.LocalDataRoot = [IO.Path]::GetTempPath() }, { param($x)$x.PrivateLoaded = $false }, { param($x)$x.RuntimeAssemblyPath = (Join-Path $script:moduleRoot 'src\TechToolbox.Agent\bin\Debug\net10.0\TechToolbox.Agent.dll') }); foreach ($m in $mutations) { $bad = $good.PSObject.Copy(); &$m $bad; { Assert-Evidence $bad $root $runtime } | Should -Throw } }
    It 'inventories normal runtime file metadata without reading contents' { $script:liveRoot | Should -Not -BeNullOrEmpty; foreach ($v in (Get-Inventory $script:liveRoot).Values) { $v | Should -Match '^\d+\|\d+$' } }
 }
 # SIG # Begin signature block
 # MIImyAYJKoZIhvcNAQcCoIImuTCCJrUCAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCCmL0NfrWE44pn2
-# 0CSnIu5xYlf0XqOhk0uLxkJvTDbXY6CCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCAIGY94PU8oeors
+# RwIUkMOzQEfgyC8pkUDx4DhQW+TEe6CCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
 # 5+/bUOIIQBhaMA0GCSqGSIb3DQEBDAUAMGUxCzAJBgNVBAYTAlVTMRUwEwYDVQQK
 # EwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5jb20xJDAiBgNV
 # BAMTG0RpZ2lDZXJ0IEFzc3VyZWQgSUQgUm9vdCBDQTAeFw0yMjA4MDEwMDAwMDBa
@@ -234,31 +234,31 @@ try{Mark 'module-import-started';$m=Import-Module $env:TT_TEST_MANIFEST -Force -
 # RGF0YSBTeXN0ZW1zIFMuQS4xJDAiBgNVBAMTG0NlcnR1bSBDb2RlIFNpZ25pbmcg
 # MjAyMSBDQQIQaUxS13LZ+T2yWtALNyBsbTANBglghkgBZQMEAgEFAKCBhDAYBgor
 # BgEEAYI3AgEMMQowCKACgAChAoAAMBkGCSqGSIb3DQEJAzEMBgorBgEEAYI3AgEE
-# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCB/
-# NoHOxOoCZdB11GuH+34jEM9nZ0b6TX2fV1vnIp2YfzANBgkqhkiG9w0BAQEFAASC
-# AYAhcE21pNIS1Jf2S+q8km3pqyZqkmWJP9EQfyYsoKhh97WAHadbthcGpkoiIhZ2
-# mvDheS9y3FNFz++6zwfHFt6z+L+/n9/t/l1ySkFxbsNBk4l/wxXuLoRTbrg+T9xk
-# gQeHtlgd9FLWc4vrXRcSsxy2If4/hcYQ2MF7JL8k9wbmUVD+8BGU1zQn1fz1zKc8
-# TZmz48DgZn3ODEF5PXCzN0qETzxUUKPoJQgoHuNXYsAJfQxBL/CKjA8GEW+8ukn7
-# VSXMu/CG/XBSUnRueOm0uEI1pBmm0eGrBmptcTow/dIktCjvVXdkbL9o73et3H5I
-# VYaP0yx8RgEjnyzctTOMW/cADCjD7Pw+CxR5thYiTOAPQzLi7ZyYFRVV1XrV9smr
-# IF5x8KGRp849CRLDj/MCy57ULq+9VSBw7Z51DAHOuN6YFu78KGEaJpXNq6KNnsQu
-# GIPaOZsbBoMdI/GyuTwuNR0tv1U4+8jo9wU7xJ7YWXPvAbZBj35fQCXgBDWOvQYG
-# nj2hggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
+# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCBv
+# 5iQIz/Tkvw8K9NE9sURfBJEMCtBrpJuDspb5EtZfgjANBgkqhkiG9w0BAQEFAASC
+# AYC9Tu78d7naWaRyv55ti9J50kC25q0pW/TIkJ7C95X6NpZ1qQw3ej/ihbFRUu8N
+# 8Z7tLc7I8+hhrkg4cZ7xpryZ2H2v9JSs+FMhPX9hPtu0Hi0ApEwBKMF7wMMPPjJJ
+# ewFWoTGRIxDVI45lHqvFmTwFhtKWBz8UAFxw3vfl/U52Y4NZ8aWOUEJXLbPtIPf8
+# MgWwloWEaXsCK2yFb2W66wFhsrULZIzScBv16jV04tsSBdg7aqnvit03nTrKFlE5
+# Wgi0pdbzw7uM9cFqed1Gr4yMiQ1n1JGvkNFbepemh+qY41NbrEpSGsbLqR8JdP5N
+# LQHAqvySdC95MtGl17Ri3pfMISDqyJpAkqKe6szrxAA/22WQ4KwZuL7zr3AeMb/y
+# oWjBFdH6MZRAugnk985hpi3RTHPxY4krKfSAfwanfS0wS/P+YuQnQKQH/5gPxjyg
+# n9jpA+KPPWYzepatUIYbI0hUJ2d2mDNeIg3l8gLL5ih/IoqAHkaybYZo3hmiT45L
+# r3yhggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
 # UzEXMBUGA1UEChMORGlnaUNlcnQsIEluYy4xQTA/BgNVBAMTOERpZ2lDZXJ0IFRy
 # dXN0ZWQgRzQgVGltZVN0YW1waW5nIFJTQTQwOTYgU0hBMjU2IDIwMjUgQ0ExAhAI
 # T9wzT35FTtvDD4/5khg1MA0GCWCGSAFlAwQCAQUAoGkwGAYJKoZIhvcNAQkDMQsG
-# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMTA5MDUwMDQ5WjAvBgkqhkiG
-# 9w0BCQQxIgQgvfL9Gb9hY31BSlBO8xWh2R8hU2Y79RmA47aIweEFGfQwDQYJKoZI
-# hvcNAQEBBQAEggIASO+5amvrvS8UydgIKWnOo+DfFo3PQnaBkyxOReotflffQJap
-# N0gbmsoeVoPx+LQhhkuUbwAPwF1VNJy5iKoRq4ROnwzJvMAaRp69gd87dA7E2kXC
-# Nlgq5huOHD3uJVvpJp+6a4F/H5HgS4HVcmwV4mHG2PJwuxLdxRHSOPSkOlsDY+3C
-# 5MXj9NCwy+45zLVXABxnJ1ylXWh+WXnhuZW/dH4/3ylpg/RsXJWTNFLTcIkgXp5Z
-# mcwHzthi0ebaWR+MCULd3YgD34EDxoHZ+9rFjXgX7eXaz0TDBBXu/MfVJ9sWmxS3
-# hES0QuliwSUxHhzy6m81mbGC6MntlIof+IYmUsQ4Gzsyqv5L1qUpaIXyvmeskkke
-# 5wNSQ8udpynnUw3BvNKhQaPNSOkvlbiynym2xXT9zOAoJRkqMV5Kxt4ENGqUzDoR
-# yHeF+roIyGsOMaG9cLFsaSpqfK7pU0eo/pFRW2xny6uzm9dP69qhy1XIr4DF4VZD
-# 8rxEF8uLJ2UVPQAx4HpDJ5upcajsLMdYS9+kRM4YEPSO7fGmbqgjPS+6NNk6mUG5
-# 9ZQi0JeJ7Gao6FfkZAYiqD4XhPxDRaRLWOgvdsroUzlNXF7X6BZgS+Z23ONB9bxa
-# FkD5fDuQd/NmKpS2AU9F7JxTf4do1UQsXhoAi9zKV0QvBdYhrruthyD1jb8=
+# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjAzMDQyMDE2WjAvBgkqhkiG
+# 9w0BCQQxIgQgUSGEDLb+8PMHaOd/hsi5m0xGJhRm1yMPr034ML7vJJcwDQYJKoZI
+# hvcNAQEBBQAEggIANkqxfYGON5vzFiS5im+gpByaCGkQhNFjooUhMqy5mtEXJO9+
+# kPjW+hGcva+aS+FWhUS12c8s8G6UbKINqM+BGuyLDE+Sn+kbdPExFlRSZEJaW0LE
+# 9yTO7Yk6HLEin+E9Wd2lOfRZRRqkuyociuoWSNFgiD5McnqSDNBSoSjVbd/sX2AB
+# 4035rqmhf3MwUCpA/Gh0WsiWjfFvT24cVa4H6DAlexRq7r6aK3sZKNNoTziV/4lX
+# b+Tt8wyRZiM45Sv6cRfNPO4dpVyR1+4D8d23xyLUD5PInGeuQ0EvwodqWUTcpcwf
+# 6tkaD9YCptffDKC9zs2GbE+f6ipopyilyPu2lRvCnify75QNJE2i4nkj7DjW4VcY
+# Ap4S0ohG5mbH2FdBVJAuNPszoUWqnn+36G506NQm8RqTX+yGGbBAnb/r9/09yNGi
+# NgFEaSAKL8pN0F7MeUAjICJjWh0+j5id9f549H7At/Fpuew8yYVYaT1tRsk5sMDt
+# RRec6KKFZzn7QxNfMx2dokkWkIgdrdaxx5CvPPpBPYBGXx0oY4QkQHlFWUKPJWVV
+# Airgg9of9BLbQuMxXXpnFDIhcd5lCqqeG9wm0tAj/Ut5hwUxpdSaZNcJCkhgxGjZ
+# 051q3RpWEHBOE2K9k1zK2pXB7wsx9v4dFN/4LJlfy57Tw1E5in786TINNdM=
 # SIG # End signature block

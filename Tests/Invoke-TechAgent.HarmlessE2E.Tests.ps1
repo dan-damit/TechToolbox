@@ -18,7 +18,7 @@ $ErrorActionPreference='Stop';$root=$env:TT_TEST_ROOT;$life=Join-Path $root 'lif
 foreach($n in @('TT_Home','TT_LocalDataRoot','TT_ModuleRoot','TT_LogsRoot','TT_ExportsRoot','TT_AGENT_FILESYSTEM_ROOT','TT_AGENT_ALLOWED_PATH_ROOTS','TT_AGENT_LOCAL_MCP_ADAPTER_PATH','TT_APPROVAL_RESPONSE','TT_AGENT_APPROVAL_RESPONSE','TT_AGENT_LLM_API_KEY')){Remove-Item "Env:$n" -EA SilentlyContinue}
 $env:TT_AGENT_LLM_API_KEY='fixture-key';$c=Join-Path $local 'TechToolbox\Config';[void](New-Item -ItemType Directory $c -Force);[IO.File]::WriteAllText((Join-Path $c config.secrets.json),'{}');[IO.File]::WriteAllText((Join-Path $c 'settings.json'),'{"agent":{"orchestratorRunDeadlineSeconds":15}}');$env:TT_TEST_LIFECYCLE=Join-Path $root 'lifecycle.txt'
 Mark 'import-start';$m=Import-Module $env:TT_TEST_MANIFEST -Force -PassThru -EA Stop;Mark 'import-done';$tt=$m.SessionState.PSVariable.GetValue('TT');$rt=&$m {param($r) Resolve-TTAgentRuntimeAssemblyPath -ModuleRoot $r} $m.ModuleBase;Mark 'runtime-done'
-$expected=@((Join-Path (Split-Path -Parent $env:TT_TEST_MANIFEST) 'AgentRuntime\TechToolbox.Agent\TechToolbox.Agent.dll'),(Join-Path (Split-Path -Parent $env:TT_TEST_MANIFEST) 'src\TechToolbox.Agent\bin\Release\net8.0\publish\TechToolbox.Agent.dll'),(Join-Path (Split-Path -Parent $env:TT_TEST_MANIFEST) 'src\TechToolbox.Agent\bin\Release\net8.0\TechToolbox.Agent.dll'))|?{Test-Path $_}|select -First 1
+$expected=@((Join-Path (Split-Path -Parent $env:TT_TEST_MANIFEST) 'AgentRuntime\TechToolbox.Agent\TechToolbox.Agent.dll'),(Join-Path (Split-Path -Parent $env:TT_TEST_MANIFEST) 'src\TechToolbox.Agent\bin\Release\net10.0\publish\TechToolbox.Agent.dll'),(Join-Path (Split-Path -Parent $env:TT_TEST_MANIFEST) 'src\TechToolbox.Agent\bin\Release\net10.0\TechToolbox.Agent.dll'))|?{Test-Path $_}|select -First 1
 if(!$expected -or [IO.Path]::GetFullPath($rt) -ine [IO.Path]::GetFullPath($expected)){throw "Runtime mismatch $rt"}
 try {
    $owner=$PID;$prompt='harmless Invoke-TechAgent E2E prompt: return E2E_FIXTURE_OK; no tools.';$url=$env:TT_TEST_ENDPOINT_URL
@@ -55,8 +55,8 @@ try {
 # SIG # Begin signature block
 # MIImyAYJKoZIhvcNAQcCoIImuTCCJrUCAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCCn3knhLhezBdV+
-# wUcCW9CtIgd9w4wOeamFHGbTZ38STqCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCB+q21fPWEO3dKG
+# kYkm3ah4Qv1FhIRnxjdF1s5J0pYbHqCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
 # 5+/bUOIIQBhaMA0GCSqGSIb3DQEBDAUAMGUxCzAJBgNVBAYTAlVTMRUwEwYDVQQK
 # EwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5jb20xJDAiBgNV
 # BAMTG0RpZ2lDZXJ0IEFzc3VyZWQgSUQgUm9vdCBDQTAeFw0yMjA4MDEwMDAwMDBa
@@ -233,31 +233,31 @@ try {
 # RGF0YSBTeXN0ZW1zIFMuQS4xJDAiBgNVBAMTG0NlcnR1bSBDb2RlIFNpZ25pbmcg
 # MjAyMSBDQQIQaUxS13LZ+T2yWtALNyBsbTANBglghkgBZQMEAgEFAKCBhDAYBgor
 # BgEEAYI3AgEMMQowCKACgAChAoAAMBkGCSqGSIb3DQEJAzEMBgorBgEEAYI3AgEE
-# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCDB
-# K43CMSu/LirG2Gg64loGyfGg5h77UrXJA6AZJkobojANBgkqhkiG9w0BAQEFAASC
-# AYAVBYrDLguik7skUxtus7u9O6noSNFM/WSN9Z40v3xIkvL4qyLN0GpCIjd5zCrf
-# EZwduQqRvbPym2zJBm5kGm182OoRN2UtVUDCKIrM7yuQLAbkoWpJTOe98xHU6JeO
-# hQ1L02KpffnVTpOGYAyX72z4Qg46wsifK1K9L5kZMSdzY/ClztcJ/Lolr6ZXqxzi
-# NrzFbthA4CGv9n9k0yd+rGUquSwW2BsIHC8gNvmNiKnMRrqsXS9/duLFNUzLu5Zg
-# /iCuLHeTo1LgFaybr0HfnaBoaqJHl+zbsAvJlPspIgCekDiJNLuvyZvhHywco7v5
-# 7wlCwb1POdnJFtBWAlgqzXSJyoNcqCOYWaV+cifTdUvV/sy6vpuNhPQVPiuOlIz+
-# 8FpYxmGsCwEePF5ByohY/SEMVXTIodWK0auyOj4IMH2SxKTxFhLixBqlsgFsRgtx
-# 0b6zXgvfX2x2HWVUTWK31/dKwy5dVSpyAx+AUJq4ynJpEHG6qZ8F9tApnDQMHJfx
-# kwuhggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
+# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCDZ
+# IazlmdjcmXY8c3dD+iuWGNBfelNdv/GL/OY3B4GdfTANBgkqhkiG9w0BAQEFAASC
+# AYAN5AYJ3Nm4nHo0Y+ddpydJEphrQiFVM27X7sp5tS4ilgdh9TKB6UNxnaeDdAMz
+# /ND4yqj34efI+RayQj7nloadih/xro6n6/m0s5+F/0DfwSIBL9Uf51r7CpLQKm2A
+# DlL2VhwD27JzH7cJuIAjwk4SqV2eImlJAHrsm/MdmhGeFzwQ+8Bqnf7qJ/P8MOO5
+# zkaCoNewFQzBplNgbu8ZKh5JwRY8zCKDA4NlcnVasS54QqKpngl+ydr9wltq1/Zn
+# 4fPsz7Z0c2ZwTrlRBON3DycPXEY/ahxwTzNGVBfO71yqILo6A/7Iz9i9j9K+JAMM
+# MdlR7PA2ZDQf/S1AA78yNR1Sil+y+QucOiOU/su6W50EWkBkX0C+mLaVLfMnjZHC
+# n9tBIyDcUsHqoIttochTPTCznHmltSfNk/SwkKFgfGRsrczrooejRk1RSqDF+yW1
+# lbgIdu3d+DMXDEIoIwuONoTk6c8+MjVgAf0nhYSFIlfPIQtrakwLI5YBuy3phnKN
+# 0c6hggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
 # UzEXMBUGA1UEChMORGlnaUNlcnQsIEluYy4xQTA/BgNVBAMTOERpZ2lDZXJ0IFRy
 # dXN0ZWQgRzQgVGltZVN0YW1waW5nIFJTQTQwOTYgU0hBMjU2IDIwMjUgQ0ExAhAI
 # T9wzT35FTtvDD4/5khg1MA0GCWCGSAFlAwQCAQUAoGkwGAYJKoZIhvcNAQkDMQsG
-# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMTIwMTkyNDQ0WjAvBgkqhkiG
-# 9w0BCQQxIgQgkXuSlsEb+uh4YBq6jSXVoWJZh4fNAhIG7kJ0Trdc6UkwDQYJKoZI
-# hvcNAQEBBQAEggIALtVOR4YpxhH7JYM1K3GlboCE/+aEwzgcv2jyjTlu8gUze0Hg
-# Eeo7PUvMgPnrae70czKe5wo3JCPdeicvPyVDdA3RC5QKJI+bnUvS8fF8bPi5f1ci
-# FCVTH/Yzw34dFsiu43dSWpDpxPP5GQBG0NajZVCHAXA1uY2WxhcctddSiXLM4C6J
-# 8pXCs4PxvjjcyVkuShyUh9Fye7mC0RVAXXjtZaCuo14SiJwV3wR0+CLfZObAGFJg
-# gdJ1yTRUkz8w/2vPoVZnQcwipp6/CIfSZHB2jkBnutxe1I4+3w/fTanTEnIpxumR
-# /PVPCZ4Xa0KjPstgm9FuwxlI0X9WpqPwFRnOdJWR8PsDks5F5AQUUazQ53jBwp/m
-# 4Ghh9ghnaCNEWb2HvMnx+k9scMuvk/P1TnOCwOMYaziMgu/emu5GF9vbs5UQjdQn
-# hcO4uHnDMKZof5awwfLV1WFI5S2L9WNxi2bkuXETotCXTCfbz7tzIl36Uxfv/UDU
-# V4LtIyPMYbAdjbqP57sB1fDuJlYv1w1TSH4TyYctpfxixcfD/VmqnvuazeUk+nnz
-# Z3Gg4BCC0bTw2ISdtGG24C1q9N5x/lm79LvMoXkXDQ10qgT+IAJs9yHM44gG80j9
-# xmr67HIgT8j2EVqNKUTJuHg61LyjdR5kopSOlw9fGm+CC/xy6AHcoF1sovA=
+# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjAzMDQyMDE4WjAvBgkqhkiG
+# 9w0BCQQxIgQgK87jvtrJA2fAp09mPTdmBLUzZo6u32cQ+1A62A0kLSowDQYJKoZI
+# hvcNAQEBBQAEggIAH1ovFPYGo+lYpFC8edPek+mvYjU6L1OEgLc4m0VoVXJcs4/F
+# NT3Cpgg2ND3998fMJVnJvtZkOJHyzsU2WahSUpkvqjVJaynrPaMSGW98oLkzRpam
+# SilIGYCtIzv6dKEUP7J6b5+HhX+hSRelYM2R6AlK2S9I8jsgTe3BjKrqYRvO0Nco
+# Cwkc3h2kRBYofqGBGljr6yAzjJZg3yl95Yy4spFDLkpfEKHgitv/OI4zkbzAoNxr
+# LhggYP98Gayx2NZWOoas4f93VB6DZ/t7S7W2728K5Pbh0aPagKl14168fFCOyhxH
+# nm7CPU4j2+xaMAWpRGo1MbkArttTGR/7hwL7djoRPGqV3FpYnGKc7NznEmtHD+4g
+# IiyZOYtfw4PrOJXSiti+T6ES9M0/MaNek7BKVNavJ1bLoD42+JsH/zXDM6XS72Te
+# jgJ52Qs7UhRXOp11CXogMYsqCfBXVQ52z3Lpz9HsNK9nuKgUe8Igg0b5JRpwBs15
+# 5k48WMzPPBSKFVAp1zFQPgeHCoiI+je/Hsh9k0c5S/gj1rh8eX3YJRRzHiO+25S5
+# Snjm/oAWPOGZ/e+5JWwXrhhX5QH0mUMYGaMOCWakm4r9kxnEx3Ku7Jw2NiZ0MKni
+# VePGzEX5ciBMe/roN4HIiT063ZnSUpqR0OTZ2MQ4WejsynI6POeOYIS+bp0=
 # SIG # End signature block

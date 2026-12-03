@@ -553,7 +553,7 @@ try {
     $module = Import-Module $env:TT_TEST_MANIFEST -Force -PassThru -ErrorAction Stop
     Mark 'module-import-completed'
     $tt = $module.SessionState.PSVariable.GetValue('TT')
-    $runtime = [IO.Path]::GetFullPath((Join-Path $module.ModuleBase 'src\TechToolbox.Agent\bin\Release\net8.0\TechToolbox.Agent.dll'))
+    $runtime = [IO.Path]::GetFullPath((Join-Path $module.ModuleBase 'src\TechToolbox.Agent\bin\Release\net10.0\TechToolbox.Agent.dll'))
     if (!(Test-Path -LiteralPath $runtime -PathType Leaf) -or $runtime -match '[\\/]bin[\\/]Debug[\\/]') { throw "Non-Debug Release runtime unavailable: $runtime" }
     # The published output can be locked by unrelated pre-existing PowerShell hosts; use this freshly built Release assembly directly.
     & $module {
@@ -949,8 +949,8 @@ try {
 # SIG # Begin signature block
 # MIImyAYJKoZIhvcNAQcCoIImuTCCJrUCAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCBq7c5Dppk6joTi
-# tUwK/qRsUDmHJSsD/jMVML/3C7RB76CCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCDJJ9GZ7/FmYY9W
+# eKaJFGG/2/hMVlbA4ZVzAZ/I1CO3HKCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
 # 5+/bUOIIQBhaMA0GCSqGSIb3DQEBDAUAMGUxCzAJBgNVBAYTAlVTMRUwEwYDVQQK
 # EwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5jb20xJDAiBgNV
 # BAMTG0RpZ2lDZXJ0IEFzc3VyZWQgSUQgUm9vdCBDQTAeFw0yMjA4MDEwMDAwMDBa
@@ -1127,31 +1127,31 @@ try {
 # RGF0YSBTeXN0ZW1zIFMuQS4xJDAiBgNVBAMTG0NlcnR1bSBDb2RlIFNpZ25pbmcg
 # MjAyMSBDQQIQaUxS13LZ+T2yWtALNyBsbTANBglghkgBZQMEAgEFAKCBhDAYBgor
 # BgEEAYI3AgEMMQowCKACgAChAoAAMBkGCSqGSIb3DQEJAzEMBgorBgEEAYI3AgEE
-# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCCP
-# ePTy0gwh8xuXwK5jsbqC1Xzvej6wFULRFyz3EeWcwDANBgkqhkiG9w0BAQEFAASC
-# AYCleGfLev0G1ldTWy7JCAAxPzmDmV9mA+JS0FFHsGh0KEQavFOoIRkvFOqeQrbJ
-# Z7BF06JheLB5yD5ua73KDib19g/aEsdJwkm8GbqIut2af6qMGBG9zlwaxt3wfV5U
-# BDJb5cgl3fepGKp4y7qP/R53CHJ4XJI+5+X1GTSp7g0gNjxcQi50X3stRaI4zHvV
-# 6uOin5WUUxkaI6d6AKWteZJiSnqxphU7HRKmAOFfu4nPp1yjZWdLs6wuMsjpQpPu
-# 7jB4DyLMTo+d2gTSA6Txn9ty0wDJRud2zXZPN9mLAy/U3CPq3dshiQElxvT0wJRK
-# DC7q12ZwWHi1E0K9aYosqNXcZriYjbhg8jIktjkDF+WZfU8egtOk8lgWC1oP0hqC
-# NdHwZMHXJ1uFa1sl7S9fkK5kPKZ+4kK3dPA8Xsq8RI8emIhO066J0SfPZ2whRMlj
-# emqf8YQ65yv0pqIgWmnNOLS1nupu4HbPc1VhbOWQpM/saHmlhpVsKPm7GvcE1dN8
-# jzChggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
+# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCBG
+# nZKriv0SNqxU4hNg6RtmQdilYeN8AbC7GX2v0UqNATANBgkqhkiG9w0BAQEFAASC
+# AYCr2oYrCdcRalFwr0rFudsorYKeywnMszwPhOIL5SaHbTxCYyDH25r7o7CDAlYA
+# BUaiHc0+peUAhpb0fbf3+YSNpMxNSF0ZLZbrPXeNg6KzIs3xFq7jlkCgH2VDSpOO
+# X5juUA8nLT3z44RJqWCVrptW2ca2/jXVETZEZ6P7QQuIcgQwLrPSLOPtyjxVpDZA
+# 8NkQeyG1i7wiFdgZk5andzWnpxoVlSbL5/WUBY8HdZsQLc6JBXiyBLl4jbg42QEu
+# zUq7thyu6UVxCs4lP0VcJQDeQmyCBz9tcitk53Kw9CLW1y470wGxKFwVQy6YEi1X
+# +bEIjPi5YpdK9iaf0jOPOuIMERIsdQZE7ItHVcLi3ZhaLZX+eJMG1DWfLzUJ69k2
+# D+B/v+WHyuqiwV6RJl+9IeopA/ijxIg1ARynKMdNLmjjpgT1fbJvARlUyX3wr1/u
+# 6vnurs3Fjp9g8eXkGOpRwU+0tzL/zn1KYIXy46ZzEfbqi+DcqF9Gl7ZJm2psu7/K
+# RDahggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
 # UzEXMBUGA1UEChMORGlnaUNlcnQsIEluYy4xQTA/BgNVBAMTOERpZ2lDZXJ0IFRy
 # dXN0ZWQgRzQgVGltZVN0YW1waW5nIFJTQTQwOTYgU0hBMjU2IDIwMjUgQ0ExAhAI
 # T9wzT35FTtvDD4/5khg1MA0GCWCGSAFlAwQCAQUAoGkwGAYJKoZIhvcNAQkDMQsG
-# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMTI3MjIxNTQxWjAvBgkqhkiG
-# 9w0BCQQxIgQgxomqzDbyUCIbsqefIJFdBaT0JV1eFV8EVn7cOewQMR4wDQYJKoZI
-# hvcNAQEBBQAEggIAA2O0vct/C/HL+jmR2iGmL+lXpHc329L33DFbnUmmbDXF3Z0Q
-# ahRsdiIc5s5d1qkv61LcMTiLtvxFGhYu6jnvsRoCRAgvhuradx1/dcm7G8jGYHd7
-# 7hagqMKvHTUWbiZ+5uRzJoZwwt0Kgw9fMKck45tQ9HSx3crXc/e0zzSxWWgVFqG8
-# TPTt34o99xGoD9wIcN5RgwuIeWUovcFr/biUeXA081F5es2m2pH0ej0giwQTfRUD
-# KmZLnH1DwmzFLqyFL9h26bsLX04okIhOqwlyoTDHGdn4B3voPqdRsVJ35NwBTE9E
-# AvT5/CSYl5mE1wTW1Vd1sS2FaHNY0wau5ixO1zpVrp70tcNeWOizs01sCmV9Umzl
-# WBNilpf6iB3RPz/+mPdyC4+YEMPpWBI0B8izlImYw0lRmCDrw7AhMNiA27iVdUJC
-# VcbD8y8YxVQLWjQYBq9jwInFQVGpzGP6IJgv1+GYODQZHR6zi4fOs/oTh7V3/exl
-# aYtgVlgWqY4lPSNtPHhPal+y27KdEUKkpbo+D/POac7W46K4bFvd7AuiUUJZWGPl
-# QBaXkOKDRUUB4cDqnSD8mrzWrAnPsXdV9Ew8yN/NSGaHiFMLKOkDqgV08m7jASLt
-# 8rdUDRlLlfnQQcVTW4se4D99FUGoQc8rDE+W4t30Ozi2kQweJjQqZhcPGz0=
+# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjAzMDQyMDE5WjAvBgkqhkiG
+# 9w0BCQQxIgQgI4ry1p/Ws8e0PuZZJh+t/e/Npq0qOatKUYltRD6u3m4wDQYJKoZI
+# hvcNAQEBBQAEggIAPINe88tDFb29U13Oh9B6v9QNri/66vGDdjUNEqMfmhia2eik
+# LKTBGYtd4Vp9kI3kd5Vgi3D2bEBWNKm3D3vTjc7br3xKE5Xsr9U+RUCcNwBaWesE
+# RIdoPDizSJZ+1Y79e1FLI9oZeok8bolW7WqfPmnVc97VYGKrTK5iE4m02NtrZFX8
+# 0kLwSxWuaNrg/fp86W7N9VZwD+FdCgKN5K3vk1VR9NJiBUFNtAVGKo5RDTi5oTrT
+# ozBlrWcRjdyDHjkjIkXH2Hc0Fw1L/dE28t8MfiyUXE+j5YxhB9VjolwK/PlpU+Vr
+# xWz3an/bewC37qCSAmH23la98wJ3fCC6haXD6+bJSzrKRwanG9f9HJxrVUO61Zn/
+# k51WlXS+7ZXjQnsIKP9FqUwl8tSNcIstGhm9slYBAZDV2T1ytiVN+XgZ1fU4BaBi
+# jKanqmbCEmN/UgAOj9BhuBPbNWSYlk7pa0+Bk5oBeQRB3s3QMAnv0DglIw7+3Smo
+# C3oxeM8LaVSCk1pY4dBJ3G200efkgOzHgKRcxODVksSgv5yqid7d9tEpTAAznyra
+# GkYJatpAfNppKf1sxe9DX7NSkala1M6iALBoxeqyjSN3bUaGFjdQY8EqFvUuAhde
+# 4g4Iw22h//2NYTwe/5egFInVkd+6hmE7icrdVR+3YR6vPnfMDMiILbu43h8=
 # SIG # End signature block

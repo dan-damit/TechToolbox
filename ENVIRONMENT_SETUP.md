@@ -73,9 +73,9 @@ The following MCP servers are now available for the TechAgent:
 
 ## Known Issues
 
-### .NET 8.0 Runtime
+### .NET Runtime Alignment
 
-The test projects target `net8.0`. If only .NET 10 runtime is installed, testhost can fail without roll-forward settings in child processes.
+The test projects target `net10.0`. If multiple SDK/runtime trains are installed, keep roll-forward settings consistent for child processes.
 
 **Current setup behavior**: `Setup-Environment.ps1` now sets `DOTNET_ROLL_FORWARD=LatestMajor` (when not already set) and exports `DOTNET_ROOT`, so child processes can resolve runtime policy consistently.
 

@@ -50,7 +50,7 @@ is needed only for a selected provider or MCP server.
 | Dependency | Required/optional | Used by | Notes |
 |---|---|---|---|
 | PowerShell 7.4+ | Required | Module commands, TechAgent host | TechToolbox is a PowerShell 7.4+ module. |
-| .NET 8 runtime or later | Required | TechAgent and `techtoolbox-local` MCP adapter | Development builds require the matching .NET SDK. The MCP launcher resolves `dotnet` from `PATH` or standard installations. |
+| .NET 10 runtime or later | Required | TechAgent and `techtoolbox-local` MCP adapter | Development builds require the matching .NET SDK. The MCP launcher resolves `dotnet` from `PATH` or standard installations. |
 | Node.js 24+ | Required for Node MCP servers | `filesystem`, `powershell`, `ripgrep`, and `tavily` MCP servers | Node 24 or later is required by filesystem MCP 2.4.1. Node 26 is recommended for this environment. `npx`/npm must be available for package-based MCP servers. |
 | npm/npx | Required for Node MCP servers | MCP server package launch | Packages are resolved and launched with `npx -y`; first use may require network access. |
 | uv/uvx | Required for Git MCP | `git` MCP server | Provides `mcp-server-git` through `uvx`. The Git executable must also be available on `PATH` for repository operations. |
