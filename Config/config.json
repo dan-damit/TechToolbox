@@ -201,7 +201,10 @@
           "**/.vs/**",
           "**/node_modules/**",
           "**/Artifacts/**",
-          "**/Logs/**"
+          "**/Logs/**",
+          "Logs/**",
+          "**/TechAgentMarkdown/**",
+          "**/config.secrets.json"
         ],
         "maxMatchesPerQuery": 500,
         "stateWorldMaxCandidateFiles": 120,
