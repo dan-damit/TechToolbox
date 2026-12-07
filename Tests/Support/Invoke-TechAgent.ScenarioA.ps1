@@ -57,11 +57,6 @@ function Initialize-TTScenarioAPersistentFixture {
     [Environment]::SetEnvironmentVariable('LOCALAPPDATA', (Join-Path $Context.Root 'local-app-data'), 'Process')
     $Context.WorkerEndpoint = New-TTE2EDeterministicEmbeddingEndpoint
     $Context.OwnedResources.Add([pscustomobject]@{ Kind = 'Endpoint'; Value = $Context.WorkerEndpoint })
-    foreach ($assembly in @($script:semanticAssembly, $script:agentAssembly)) {
-        if (!(Test-Path -LiteralPath $assembly -PathType Leaf)) { throw "Production assembly unavailable: $assembly" }
-        [void][Reflection.Assembly]::LoadFrom([IO.Path]::GetFullPath($assembly))
-    }
-
     $Context.SourcePath = Join-Path $Context.SourceRoot 'scenario-a-worker.txt'
     [IO.File]::WriteAllText($Context.SourcePath, 'Synthetic production predecessor snapshot for the worker-compatible persistent fixture.', [Text.UTF8Encoding]::new($false))
     $retrieval = [TechToolbox.Agent.Configuration.AgentRetrievalConfiguration]::new()
@@ -80,13 +75,14 @@ function Initialize-TTScenarioAPersistentFixture {
     foreach ($path in @($lifecycle.ManifestRoot, $lifecycle.DenseRoot, $lifecycle.LexicalRoot)) { Assert-TTE2EPathUnderRoot -Path $path -Root $Context.LocalDataRoot }
     $manifests = $lifecycle.CreateManifestStore(); $coordinator = $lifecycle.CreateCoordinator()
     $legacy = [TechToolbox.Agent.Retrieval.DeterministicHashEmbeddingGenerator]::new()
-    $vectors = $legacy.GenerateBatchAsync([string[]]@($Context.Predecessor.Chunks | ForEach-Object Text), [Threading.CancellationToken]::None).GetAwaiter().GetResult()
-    $chunks = [Collections.Generic.List[TechToolbox.Agent.Retrieval.RetrievalIndexedChunk]]::new()
-    for ($i = 0; $i -lt $Context.Predecessor.Chunks.Count; $i++) { $chunks.Add([TechToolbox.Agent.Retrieval.RetrievalIndexedChunk]::new($Context.Predecessor.Chunks[$i], $vectors[$i])) }
-    $document = [TechToolbox.Agent.Retrieval.RetrievalIndexedDocument]::new($Context.Predecessor.Source, $chunks)
-    $request = [TechToolbox.Agent.Retrieval.SourceIndexRequestAdapter]::Create($document, $legacy.Specification, [TechToolbox.Agent.Retrieval.VersionedLexicalAnalyzer]::CurrentVersion, 'scenario-a-worker-predecessor')
-    $published = $coordinator.CoordinateAsync($request).GetAwaiter().GetResult()
-    if ($published.Code.ToString() -ne 'Published') { throw "Persistent predecessor failed: $($published.Code)" }
+    $pipeline = [TechToolbox.Agent.SemanticIndexing.Ingestion.SourceDiscoveryIndexingPipeline]::new(
+        $options, $legacy, $coordinator, $null, $legacy.Specification.ModelId,
+        $legacy.Specification.VectorDimension, [TechToolbox.Agent.Retrieval.VersionedLexicalAnalyzer]::CurrentVersion)
+    $documents = [TechToolbox.Agent.Retrieval.RetrievalIndexedDocument[]]$pipeline.BuildIndexedDocumentsAsync().GetAwaiter().GetResult()
+    $published = $pipeline.CoordinateBuiltDocumentsAsync($documents).GetAwaiter().GetResult() | Select-Object -First 1
+    if ($published.Code.ToString() -ne 'Published') {
+        throw "Persistent predecessor failed: $($published.Code) ($($published.FailureCode))"
+    }
     $Context.PredecessorManifest = $manifests.ReadCurrentAsync($sourceId).GetAwaiter().GetResult()
     if (!$Context.PredecessorManifest -or $Context.PredecessorManifest.State.ToString() -ne 'Committed') { throw 'Persistent manifest was not committed.' }
     $Context.ManifestRevision = $Context.PredecessorManifest.Revision
@@ -132,8 +128,8 @@ function Initialize-TTScenarioAPersistentFixture {
 # SIG # Begin signature block
 # MIImyAYJKoZIhvcNAQcCoIImuTCCJrUCAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCBEjZGFMetTp6/O
-# IAfr/9wcalOWotF/t2yjLkX1+W39N6CCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCBHE9VP1wcOpDf+
+# SMYKMukk/T1CJJ4wZT1iEW+oDZhyJ6CCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
 # 5+/bUOIIQBhaMA0GCSqGSIb3DQEBDAUAMGUxCzAJBgNVBAYTAlVTMRUwEwYDVQQK
 # EwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5jb20xJDAiBgNV
 # BAMTG0RpZ2lDZXJ0IEFzc3VyZWQgSUQgUm9vdCBDQTAeFw0yMjA4MDEwMDAwMDBa
@@ -310,31 +306,31 @@ function Initialize-TTScenarioAPersistentFixture {
 # RGF0YSBTeXN0ZW1zIFMuQS4xJDAiBgNVBAMTG0NlcnR1bSBDb2RlIFNpZ25pbmcg
 # MjAyMSBDQQIQaUxS13LZ+T2yWtALNyBsbTANBglghkgBZQMEAgEFAKCBhDAYBgor
 # BgEEAYI3AgEMMQowCKACgAChAoAAMBkGCSqGSIb3DQEJAzEMBgorBgEEAYI3AgEE
-# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCDy
-# JECdCFuryJwQkHAY29mV4sxtHvTysOYbPCD+roUd0zANBgkqhkiG9w0BAQEFAASC
-# AYBOo9UFubSCd40Y3+DrtD9rLxvzGki7ufPw2yppoonESne4OiG935VtlCH1VVIu
-# i7lZZgDdK8HsZK+VKVQ2dznj0KigPlxpv+FWqjtBWurZtOToULN83IAMHC77s1/b
-# X7HiNWaBdG6pLVUThwJ2a47iotyeIN7qmswpnSz20bX/rxSCc0wK/SijRc4xqiak
-# GsCWNinJfdd2LFmjcmHbZyDYekQml6Er2LNY2VaYGJPVC9BpA4V0kFo9Lvp8TnFt
-# rq2O01PAmkGcUu2e3unFnlBT095b169jI2yWdZNy9zVFnpGriA7+n/DoQWT1IKxS
-# QgSlejI7m4BSERlLffgSWMrKMgpVNfzQcnt+vPlWTJjb+lmyMlwhaukcZa3jsog5
-# qd/WmsAn8mrEUwmwtQkwFt5p6SO2HKHdsxHMyFLA3u0azDDduEXxBSpYTGXXipcA
-# cc4hYItEJ28tIqJB6fc0IqN1rzDqeW6h6dX5HYNTzP0i3i+sDsDX8/sCFF5qSHzD
-# R0mhggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
+# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCDx
+# 9JWVczklEgEAEDenPkSQ9dm6tcMGTpfOaJaI1yqXljANBgkqhkiG9w0BAQEFAASC
+# AYDVH6Xt2mQLsNOMJI86UMPlXOcSkUlRZIgb96S/3ov6Tf4c9HuWFdjjZZlPAzfL
+# s+M02KpjulNEujpybkRYKHRgu197cCjpOiisd+2Hx2cUMqCo6QMz8EGK1FMhtqZj
+# /v5Wt0k1BK5wAYMg1RSfIq0ZID/zwdLXdmXzRpDhrNLlb8+9WrZXbl/XebqAU26M
+# F8H9X5KiMR/CscgAJI7AZg5+StmVJLUI4tDyT+n325lj0vaUuNIxNoIcQ6o5GOFf
+# zAJZMH0mDbpEap1KRLa2UQr8Ga+hq3Kw8ppGySi7iGQ5/Jzz3LnXI/RlrCA4LO0i
+# PP2OyKSy6TUzEyOPdO0tbbE7+EiDvU0B+OEkU88P5QO6jAVGcdTtjMIE9TYyJDvm
+# vzwsBL6kF0Kfgl9NTfxdt+UrMzBjlg8kOzY/tDD7x3sFtDZh8OUC/qnOzsMBsweu
+# KYXENMKHU97dwAR/sKExx8xgpvyrFxlktvbu6aaHbM6P+wb3VaQtDvnM95BrU1Fv
+# K5GhggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
 # UzEXMBUGA1UEChMORGlnaUNlcnQsIEluYy4xQTA/BgNVBAMTOERpZ2lDZXJ0IFRy
 # dXN0ZWQgRzQgVGltZVN0YW1waW5nIFJTQTQwOTYgU0hBMjU2IDIwMjUgQ0ExAhAI
 # T9wzT35FTtvDD4/5khg1MA0GCWCGSAFlAwQCAQUAoGkwGAYJKoZIhvcNAQkDMQsG
-# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMTI3MjIxNTI4WjAvBgkqhkiG
-# 9w0BCQQxIgQgNmWu6LZkA5nNeFEux2fs3FLTfaBPXIvu78bA7JW6rPIwDQYJKoZI
-# hvcNAQEBBQAEggIAodqllDXAd5OUCiaulBR2Bxwdf0XaxJ9An1rWEGk82wLblNjq
-# d0auggpvx1faJkwkVDs3FHDl9RKOpnmDk6+EL1EG2Ith1n8kU9EZtS4W67SDpK3f
-# j7PngKpRksTvPoPzilx9N6P0QWsvicZMbELR0AU1nRVWv0EGPWnGuWet+QA7mMlK
-# cvqc68nZjAXhzahuX71m3pBIxmi/TIAL47v7wzv2foHBAknkBwUpoMT96bJrqXzS
-# 7TOWcpN04jGarGKpHdf86XxTubFF7I8sMuPmkCpcNRbQt1VHgXrr8K1kRNlcI7BX
-# YQKaGdVfEaCG5BqWW/zcdizZ2Q2/eZX7m8TEhKO+MdFX7jJZAMiLRJZ31Qk/7P/r
-# of4NpKq8osiH8vvP3HvjX4/DIkcxQsnxGCA24BaJR5zZIEZD+O+kOTJuXQnI4APw
-# XImxD5zUsyjHc/Dlo6btJdTKFYvkF5Sh1QfMsb++sJplCJXIjXUT7OQC6piiXtMS
-# 5F1TabkNszltcmP8Ywscj1r7BlaHlrMECHmkjK70oQsfdFZgmhC54nOOGexVU5rs
-# d9LTqL7cD60/Kt40zu5ANT2U8Ac5rIrfAHra03ohlexOk7QyioX2iAFAEQlRlboC
-# 4QB6Fx1EAKC8tjcZMfD8VFpbb8fj2muIqFkaCSGerMsm5pDiLxTifm/3Ga0=
+# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjA3MDExNzIxWjAvBgkqhkiG
+# 9w0BCQQxIgQggCh1SHPbt4cCaYG3B9tpFfEa5wqMbsuBVq935L4r+zUwDQYJKoZI
+# hvcNAQEBBQAEggIACTJQmGv8SzD2psSGj2CRcRR9h+0DJ+JfZmWCi7dVjk/48x63
+# das+n9f+cBglyRr5I77LFqcxuUjrlsFV1/M/lxXzLcT9m8wt+MRJkoZc2jZrJ5iH
+# UDMwitPb/Wr0UUkWP+EP6xYwF0DjI6TBHcQO9YJUvaRskljxwax+vYJbA6JS+0q4
+# 4AoMSJj3PGcTYz1C2oxAlHV5JHF5sAUSc7gbw3Lpapm/XbPwkbOCs75aGDoJRX+m
+# VJnsP/PwSr6drIKzVMrBA/HqAIzxZKSwceV3B7oBSMA1y+qZMXAPIkgaG1/TKFn8
+# VOttYGOqzoXQdLjCnZ6vznZXukF1stLoHz1Q25Oiwu2g2PUX1juFZFcM/vPZRRT4
+# taLC/WeO6vRndd2dYVwH2CQuGdOMOUrtaxFkupNzDZuHLPcN4jtjW5sbg0nWCB+m
+# B1XD51y8tUQdjvZF+oV/r95PQXIWLMdYNrO1nn9YDEccxa7NsNFx2Hbp4tsu83g/
+# t7tbxeSbhT296rb9iL2X32HWPCjA9kYcdnplB8NOWsustf03TMBYK373uZ32qO7k
+# 9M+6VTwIt3rYEameMdCl1hDXSpYBoZAIddHMqyHVqf9dcLbVzoUv7wc7r50jYGGi
+# b/w+sPYfCO+i4I4Q4pmgtZg65p4Myklte3dcAMLwg8QviCaoOPxoMF6V4UA=
 # SIG # End signature block

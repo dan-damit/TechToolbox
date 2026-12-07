@@ -22,15 +22,6 @@ Describe 'Invoke-TechAgent synthetic snapshot reconciliation fixture' {
             [Environment]::SetEnvironmentVariable('TT_LocalDataRoot', $localDataRoot, 'Process')
             [Environment]::SetEnvironmentVariable('LOCALAPPDATA', (Join-Path $root 'local-app-data'), 'Process')
 
-            foreach ($assembly in @($script:semanticAssembly, $script:agentAssembly)) {
-                if (!(Test-Path -LiteralPath $assembly -PathType Leaf)) { throw "Production assembly unavailable: $assembly" }
-                $fullAssemblyPath = [IO.Path]::GetFullPath($assembly)
-                $loadedAssembly = [AppDomain]::CurrentDomain.GetAssemblies() |
-                    Where-Object { $_.Location -and [IO.Path]::GetFullPath($_.Location) -ieq $fullAssemblyPath } |
-                    Select-Object -First 1
-                if ($null -eq $loadedAssembly) { [void][Reflection.Assembly]::LoadFrom($fullAssemblyPath) }
-            }
-
             $retrieval = [TechToolbox.Agent.Configuration.AgentRetrievalConfiguration]::new()
             $retrieval.Directories = [Collections.Generic.List[string]]::new()
             $retrieval.Directories.Add($sourceRoot)
@@ -107,14 +98,6 @@ Describe 'Invoke-TechAgent synthetic snapshot reconciliation fixture' {
             [Environment]::SetEnvironmentVariable('TT_LocalDataRoot', $localDataRoot, 'Process')
             [Environment]::SetEnvironmentVariable('LOCALAPPDATA', (Join-Path $root 'local-app-data'), 'Process')
 
-            foreach ($assembly in @($script:semanticAssembly, $script:agentAssembly)) {
-                if (!(Test-Path -LiteralPath $assembly -PathType Leaf)) { throw "Production assembly unavailable: $assembly" }
-                $fullAssemblyPath = [IO.Path]::GetFullPath($assembly)
-                $loadedAssembly = [AppDomain]::CurrentDomain.GetAssemblies() |
-                    Where-Object { $_.Location -and [IO.Path]::GetFullPath($_.Location) -ieq $fullAssemblyPath } |
-                    Select-Object -First 1
-                if ($null -eq $loadedAssembly) { [void][Reflection.Assembly]::LoadFrom($fullAssemblyPath) }
-            }
             $oldContent = 'Synthetic Scenario A predecessor snapshot with a canonical chunk identity.'
             $changedContent = 'Synthetic Scenario A changed approved snapshot with a distinct canonical chunk identity.'
             $sourcePath = Join-Path $sourceRoot 'scenario-a.txt'
@@ -141,16 +124,16 @@ Describe 'Invoke-TechAgent synthetic snapshot reconciliation fixture' {
             $lexical = [TechToolbox.Agent.Retrieval.InMemoryLexicalSourceIndexWriter]::new()
             $coordinator = [TechToolbox.Agent.Retrieval.CompositeSourceIndexCoordinator]::new($dense, $lexical, $manifests)
             $legacyEmbedding = [TechToolbox.Agent.Retrieval.DeterministicHashEmbeddingGenerator]::new()
-            $legacyVectors = $legacyEmbedding.GenerateBatchAsync([string[]]@($predecessorSnapshot.Chunks | ForEach-Object Text), [Threading.CancellationToken]::None).GetAwaiter().GetResult()
-            $indexedChunks = [Collections.Generic.List[TechToolbox.Agent.Retrieval.RetrievalIndexedChunk]]::new()
-            for ($index = 0; $index -lt $predecessorSnapshot.Chunks.Count; $index++) {
-                $indexedChunks.Add([TechToolbox.Agent.Retrieval.RetrievalIndexedChunk]::new($predecessorSnapshot.Chunks[$index], $legacyVectors[$index]))
+            $pipeline = [TechToolbox.Agent.SemanticIndexing.Ingestion.SourceDiscoveryIndexingPipeline]::new(
+                $options, $legacyEmbedding, $coordinator, $null, $legacyEmbedding.Specification.ModelId,
+                $legacyEmbedding.Specification.VectorDimension, [TechToolbox.Agent.Retrieval.VersionedLexicalAnalyzer]::CurrentVersion)
+            $predecessorPublication = $pipeline.CoordinateBuiltDocumentsAsync(
+                [TechToolbox.Agent.Retrieval.RetrievalIndexedDocument[]]@(
+                    $pipeline.BuildIndexedDocumentsAsync().GetAwaiter().GetResult()
+                )).GetAwaiter().GetResult() | Select-Object -First 1
+            if ($predecessorPublication.Code.ToString() -ne 'Published') {
+                throw "Predecessor publication failed: $($predecessorPublication.Code) ($($predecessorPublication.FailureCode))"
             }
-            $indexedDocument = [TechToolbox.Agent.Retrieval.RetrievalIndexedDocument]::new($predecessorSnapshot.Source, $indexedChunks)
-            $predecessorRequest = [TechToolbox.Agent.Retrieval.SourceIndexRequestAdapter]::Create($indexedDocument,
-                $legacyEmbedding.Specification, [TechToolbox.Agent.Retrieval.VersionedLexicalAnalyzer]::CurrentVersion, 'scenario-a-predecessor')
-            $predecessorPublication = $coordinator.CoordinateAsync($predecessorRequest).GetAwaiter().GetResult()
-            if ($predecessorPublication.Code.ToString() -ne 'Published') { throw "Predecessor publication failed: $($predecessorPublication.Code)" }
             $predecessorManifest = $manifests.ReadCurrentAsync($sourceId).GetAwaiter().GetResult()
             $predecessorDenseBuild = [TechToolbox.Agent.Retrieval.DenseSourceIndexBuildSpecification]::new(
                 $predecessorManifest.DenseBuild, $legacyEmbedding.Specification.ModelId, $legacyEmbedding.Specification.VectorDimension)
@@ -264,15 +247,6 @@ Describe 'Invoke-TechAgent synthetic snapshot reconciliation fixture' {
             [Environment]::SetEnvironmentVariable('TT_LocalDataRoot', $localDataRoot, 'Process')
             [Environment]::SetEnvironmentVariable('LOCALAPPDATA', (Join-Path $root 'local-app-data'), 'Process')
             $endpoint = New-TTE2EDeterministicEmbeddingEndpoint
-            foreach ($assembly in @($script:semanticAssembly, $script:agentAssembly)) {
-                if (!(Test-Path -LiteralPath $assembly -PathType Leaf)) { throw "Production assembly unavailable: $assembly" }
-                $fullAssemblyPath = [IO.Path]::GetFullPath($assembly)
-                $loadedAssembly = [AppDomain]::CurrentDomain.GetAssemblies() |
-                    Where-Object { $_.Location -and [IO.Path]::GetFullPath($_.Location) -ieq $fullAssemblyPath } |
-                    Select-Object -First 1
-                if ($null -eq $loadedAssembly) { [void][Reflection.Assembly]::LoadFrom($fullAssemblyPath) }
-            }
-
             $sourcePath = Join-Path $sourceRoot 'scenario-a-worker.txt'
             $oldContent = 'Synthetic production predecessor snapshot for the worker-compatible persistent fixture.'
             $newContent = 'Synthetic changed approved snapshot for the production-persistent worker fixture.'
@@ -297,14 +271,14 @@ Describe 'Invoke-TechAgent synthetic snapshot reconciliation fixture' {
             $manifests = $lifecycle.CreateManifestStore()
             $coordinator = $lifecycle.CreateCoordinator()
             $legacy = [TechToolbox.Agent.Retrieval.DeterministicHashEmbeddingGenerator]::new()
-            $vectors = $legacy.GenerateBatchAsync([string[]]@($predecessor.Chunks | ForEach-Object Text), [Threading.CancellationToken]::None).GetAwaiter().GetResult()
-            $chunks = [Collections.Generic.List[TechToolbox.Agent.Retrieval.RetrievalIndexedChunk]]::new()
-            for ($i = 0; $i -lt $predecessor.Chunks.Count; $i++) { $chunks.Add([TechToolbox.Agent.Retrieval.RetrievalIndexedChunk]::new($predecessor.Chunks[$i], $vectors[$i])) }
-            $document = [TechToolbox.Agent.Retrieval.RetrievalIndexedDocument]::new($predecessor.Source, $chunks)
-            $request = [TechToolbox.Agent.Retrieval.SourceIndexRequestAdapter]::Create($document, $legacy.Specification,
-                [TechToolbox.Agent.Retrieval.VersionedLexicalAnalyzer]::CurrentVersion, 'scenario-a-worker-predecessor')
-            $published = $coordinator.CoordinateAsync($request).GetAwaiter().GetResult()
-            if ($published.Code.ToString() -ne 'Published') { throw "Persistent predecessor failed: $($published.Code)" }
+            $pipeline = [TechToolbox.Agent.SemanticIndexing.Ingestion.SourceDiscoveryIndexingPipeline]::new(
+                $options, $legacy, $coordinator, $null, $legacy.Specification.ModelId,
+                $legacy.Specification.VectorDimension, [TechToolbox.Agent.Retrieval.VersionedLexicalAnalyzer]::CurrentVersion)
+            $documents = [TechToolbox.Agent.Retrieval.RetrievalIndexedDocument[]]$pipeline.BuildIndexedDocumentsAsync().GetAwaiter().GetResult()
+            $published = $pipeline.CoordinateBuiltDocumentsAsync($documents).GetAwaiter().GetResult() | Select-Object -First 1
+            if ($published.Code.ToString() -ne 'Published') {
+                throw "Persistent predecessor failed: $($published.Code) ($($published.FailureCode))"
+            }
             $manifest = $manifests.ReadCurrentAsync($sourceId).GetAwaiter().GetResult()
             if (!$manifest -or $manifest.State.ToString() -ne 'Committed') { throw 'Persistent manifest was not committed.' }
             $revision = $manifest.Revision
@@ -961,8 +935,8 @@ try {
 # SIG # Begin signature block
 # MIImyAYJKoZIhvcNAQcCoIImuTCCJrUCAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCDJJ9GZ7/FmYY9W
-# eKaJFGG/2/hMVlbA4ZVzAZ/I1CO3HKCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCDqX/Jt3euOT7lh
+# GFJec/9+HAUBO87J4ii+n2U1Dchkh6CCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
 # 5+/bUOIIQBhaMA0GCSqGSIb3DQEBDAUAMGUxCzAJBgNVBAYTAlVTMRUwEwYDVQQK
 # EwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5jb20xJDAiBgNV
 # BAMTG0RpZ2lDZXJ0IEFzc3VyZWQgSUQgUm9vdCBDQTAeFw0yMjA4MDEwMDAwMDBa
@@ -1139,31 +1113,31 @@ try {
 # RGF0YSBTeXN0ZW1zIFMuQS4xJDAiBgNVBAMTG0NlcnR1bSBDb2RlIFNpZ25pbmcg
 # MjAyMSBDQQIQaUxS13LZ+T2yWtALNyBsbTANBglghkgBZQMEAgEFAKCBhDAYBgor
 # BgEEAYI3AgEMMQowCKACgAChAoAAMBkGCSqGSIb3DQEJAzEMBgorBgEEAYI3AgEE
-# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCBG
-# nZKriv0SNqxU4hNg6RtmQdilYeN8AbC7GX2v0UqNATANBgkqhkiG9w0BAQEFAASC
-# AYCr2oYrCdcRalFwr0rFudsorYKeywnMszwPhOIL5SaHbTxCYyDH25r7o7CDAlYA
-# BUaiHc0+peUAhpb0fbf3+YSNpMxNSF0ZLZbrPXeNg6KzIs3xFq7jlkCgH2VDSpOO
-# X5juUA8nLT3z44RJqWCVrptW2ca2/jXVETZEZ6P7QQuIcgQwLrPSLOPtyjxVpDZA
-# 8NkQeyG1i7wiFdgZk5andzWnpxoVlSbL5/WUBY8HdZsQLc6JBXiyBLl4jbg42QEu
-# zUq7thyu6UVxCs4lP0VcJQDeQmyCBz9tcitk53Kw9CLW1y470wGxKFwVQy6YEi1X
-# +bEIjPi5YpdK9iaf0jOPOuIMERIsdQZE7ItHVcLi3ZhaLZX+eJMG1DWfLzUJ69k2
-# D+B/v+WHyuqiwV6RJl+9IeopA/ijxIg1ARynKMdNLmjjpgT1fbJvARlUyX3wr1/u
-# 6vnurs3Fjp9g8eXkGOpRwU+0tzL/zn1KYIXy46ZzEfbqi+DcqF9Gl7ZJm2psu7/K
-# RDahggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
+# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCAP
+# Eyh2dihV2XC9TfXASLhnCk0Qe1R9K2ISeN6jCXBhVjANBgkqhkiG9w0BAQEFAASC
+# AYBCkAknOi2Y6NmnFENSEZqWljcDNggXCF7ViODB+6euSDSXJiYY0CULuRDNb7PY
+# 4PQpVcLQ4nQS5MsvQWfFCe0Adv89JkMihqCRrYAazxebM6FcEjYnWKaJtFO2bda/
+# r68hFu+eQR7sivfKJk9QykWVy+TBRBvHYp9TJGJ1E2LFvq/Zw3db3U8HtoulNBDa
+# dS1caGh3Ez5dOqf+HbButcuFHY1f1atwRFZ/gDa0UrioR6+yR3H1VcvHsBikmKQr
+# rvtUGXXtKHd3da9bx5zC/ZrflpDtdWztpEr8erKxyFSmeS8yUV6DaM9aQI60pIuz
+# BzRtMbIesKbsBkdo72ayPN0O5ggPjqxsaVaSl45z2xMV/uV0hQ6zwO8tCeU9+FLI
+# tiN0Pwpc4kAAVhmbsbC10olqNmMIti/ex38scthbUBFSwB0knuqHB84UVz/WIgNq
+# G/kSgGEVTg+uJ7ZTQ1kRdRFXZBvVPTjCmN5DpgtuM/PwMGUxjfWAnpwZcfnZCCZm
+# EE2hggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
 # UzEXMBUGA1UEChMORGlnaUNlcnQsIEluYy4xQTA/BgNVBAMTOERpZ2lDZXJ0IFRy
 # dXN0ZWQgRzQgVGltZVN0YW1waW5nIFJTQTQwOTYgU0hBMjU2IDIwMjUgQ0ExAhAI
 # T9wzT35FTtvDD4/5khg1MA0GCWCGSAFlAwQCAQUAoGkwGAYJKoZIhvcNAQkDMQsG
-# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjAzMDQyMDE5WjAvBgkqhkiG
-# 9w0BCQQxIgQgI4ry1p/Ws8e0PuZZJh+t/e/Npq0qOatKUYltRD6u3m4wDQYJKoZI
-# hvcNAQEBBQAEggIAPINe88tDFb29U13Oh9B6v9QNri/66vGDdjUNEqMfmhia2eik
-# LKTBGYtd4Vp9kI3kd5Vgi3D2bEBWNKm3D3vTjc7br3xKE5Xsr9U+RUCcNwBaWesE
-# RIdoPDizSJZ+1Y79e1FLI9oZeok8bolW7WqfPmnVc97VYGKrTK5iE4m02NtrZFX8
-# 0kLwSxWuaNrg/fp86W7N9VZwD+FdCgKN5K3vk1VR9NJiBUFNtAVGKo5RDTi5oTrT
-# ozBlrWcRjdyDHjkjIkXH2Hc0Fw1L/dE28t8MfiyUXE+j5YxhB9VjolwK/PlpU+Vr
-# xWz3an/bewC37qCSAmH23la98wJ3fCC6haXD6+bJSzrKRwanG9f9HJxrVUO61Zn/
-# k51WlXS+7ZXjQnsIKP9FqUwl8tSNcIstGhm9slYBAZDV2T1ytiVN+XgZ1fU4BaBi
-# jKanqmbCEmN/UgAOj9BhuBPbNWSYlk7pa0+Bk5oBeQRB3s3QMAnv0DglIw7+3Smo
-# C3oxeM8LaVSCk1pY4dBJ3G200efkgOzHgKRcxODVksSgv5yqid7d9tEpTAAznyra
-# GkYJatpAfNppKf1sxe9DX7NSkala1M6iALBoxeqyjSN3bUaGFjdQY8EqFvUuAhde
-# 4g4Iw22h//2NYTwe/5egFInVkd+6hmE7icrdVR+3YR6vPnfMDMiILbu43h8=
+# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjA3MDExNzMwWjAvBgkqhkiG
+# 9w0BCQQxIgQgqganNzOHA/qXEkPwVoEF9iDufT9OWp/CdXNqyKozV0EwDQYJKoZI
+# hvcNAQEBBQAEggIAc+bzMscFJg2+a7HLJwzD+BxXcJl4rMKBmRim/Ig94MYEke8a
+# U4h2RyEptnMToI2KqTwxm+MoMirlV/OSopEOOLILnFcvwIdWKVZTEmH6m6cimQqI
+# oSLB04tc2+Z3jEdm8CUQnk+0BzB7s2k0ehD50vh0lwOWPzyNERYQ6bS/acQVOIMV
+# ADQL2oyxZEFtteSmbcZTxq3E6cegDjunY8tFr1y8Yda82qbzEr83qQvujV9OI1ie
+# WW29jgabYII5t/YO2KtqmqawuxcrqTxahdcWjX2TpmpNjldgRvKVLGyUncgHmAEv
+# GJ1+E0kscFMVQLB5Xn3X7pkcSuDifAYZBdVNinmSCEFJyFbq44JuSnuskIFB5sj0
+# +72i19vfWPCvLrUct08ldg7wn5a0Hax9mQ0IeheAntjSlnYzAunNqXgofehEUOAv
+# V67V2Sfe+R8h0YrpYPwewveh7tsqEJx98Q9xz/GgVqSExBs6VmVUSYxLhRCRFk1m
+# eiy/zG+RYr3czY0Jb1Es3MKcF6Zs/XJwoGwLaaaD6amaByBcJ5QMxypTggbZOYJa
+# 1vSLoB+DMlGhHvy0YUVA8acrWLrvcTYC28iJTHwOMUohc1goaKU1U4OeK+d5/0sm
+# 2m2xZPRKUPlTd6F2yuG75niXIuD6934jg2IE/icHxrOJR5MsN8myz5sNw8Q=
 # SIG # End signature block

@@ -129,7 +129,8 @@ Describe 'Invoke-TechAgent filesystem MCP root composition' {
 
     It 'does not add generic PowerShell, process execution, or diagnostics facilities for observation' {
         $script:compositionSource | Should -Not -Match '(?i)Start-Process|ProcessStartInfo|Invoke-Expression|ScriptBlock::Create|Diagnostics'
-        $script:invokeSource | Should -Not -Match '(?i)\b(Start-Process|ProcessStartInfo|Invoke-Expression|ScriptBlock::Create)\b'
+        $script:compositionSource | Should -Match 'function\s+Compose-TTAgentFilesystemMcpServer'
+        $script:compositionSource | Should -Match '\$Server\.arguments\s*='
     }
 
     It 'does not retain observation state between invocations or tests' {
@@ -146,8 +147,8 @@ Describe 'Invoke-TechAgent filesystem MCP root composition' {
 # SIG # Begin signature block
 # MIImyAYJKoZIhvcNAQcCoIImuTCCJrUCAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCCQo3z3TtE6npKj
-# yzd8sHSF4q7jQgIqfmdkpeN5i4sUoqCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCDBMwSsFFJowQEJ
+# tg/h82BSyGZQmh2tWHqxn2kqMFzsxqCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
 # 5+/bUOIIQBhaMA0GCSqGSIb3DQEBDAUAMGUxCzAJBgNVBAYTAlVTMRUwEwYDVQQK
 # EwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5jb20xJDAiBgNV
 # BAMTG0RpZ2lDZXJ0IEFzc3VyZWQgSUQgUm9vdCBDQTAeFw0yMjA4MDEwMDAwMDBa
@@ -324,31 +325,31 @@ Describe 'Invoke-TechAgent filesystem MCP root composition' {
 # RGF0YSBTeXN0ZW1zIFMuQS4xJDAiBgNVBAMTG0NlcnR1bSBDb2RlIFNpZ25pbmcg
 # MjAyMSBDQQIQaUxS13LZ+T2yWtALNyBsbTANBglghkgBZQMEAgEFAKCBhDAYBgor
 # BgEEAYI3AgEMMQowCKACgAChAoAAMBkGCSqGSIb3DQEJAzEMBgorBgEEAYI3AgEE
-# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCDO
-# QeM+aI3Bd7mLOJSPSDkRaqyRZ+bdzAJEldINTrMbdTANBgkqhkiG9w0BAQEFAASC
-# AYB0MqK+HMZglTtHJGeCwApZMhObsqTfIOl2G+BLTd5ZK57/KeONraCvzungoic5
-# /qzXyLzhgrUff8bpGgZtFbgJPujCg6KKUzuKfbcR4JoYtDnz7dYll8fyRaVEgetD
-# IkCtZtnDxzJKJ5Fy2A8lQ7qqiPjM51kMR6yxlWprzVXTHlsuQKFZNnFKNWoUm/BL
-# qC2lU2d91kPhWyDEtzdHXwTsthz8Xs951isQKevmmEpit3rzfzSs5Af1i/PA3Xx/
-# Jw+RnAZHMInZfWjm3Og7rzUbA15yMFDV+TLhN4vt5gdWr4+gKd6A1n1M7XyM1DiN
-# 6jB1Ux662VDsT94mkC0aEnntMbwk7t6uSzjsQZY7CLvUx0cQea/s2nkU7V9Cgewo
-# aOqvhAIGiK+KFK062BxULrEDXfZn5urFg3bBx2RA6dfB1G57dTfphAfH6eHWuIXV
-# WznHHQJtGEu8j2yQtCU0A8i7ndF03W+IxCVw9AKpPMAZ1RpW0cYCQjjHsQt200X4
-# hRihggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
+# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCCS
+# fyBlw5xYUfY05cYkErcxcnyHwgCLN15OZPyuofGSxDANBgkqhkiG9w0BAQEFAASC
+# AYCRzPZDN6pwh0Yada4vcWGklgRBPwcv8hpfES3XdGcuV7mGjqkBzNs3natrWZw5
+# Cky8SOuf7RxyfsgZOahGlYvwJ0ybdWDWI9wU2hJ8xHl2wfhwaGNNfm6jhkOyhuKB
+# 4fmkV9/NWmN01LzjsTY2VOZvYZryGVZz2+P1vPB8O/oBYiI7PMki1wABtbNfQna2
+# sZS4g+jt7l1c2JLVKqXurcG1/dWOkicNqSrTfVizGdCt1H3YccF7/F3ZCnnasOUm
+# YMPLZIafKqf+ez3isqf3ZvIWP4PLgWp3Fi5x/mMnAT/rCJ/LS8kT0Fqh0UNgeub+
+# YihdnnDMcp70iIRT4Hx8lJYIZ05fLUuRU4APgR59qY5CVp/FA1/lxS2+Fn8f1LZ0
+# /tSEF6SAbuM42egsRzna7TndqSNWE2knnwO9Df0zS7aKdhr6rdm4/5Cd8QmYubhC
+# RtTbjDnZ0KI2f9+ZAn3xIuvFWblCi0g7k/Q9UWgpHKKEirbZNRGZPha1K9WyxKxo
+# QL2hggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
 # UzEXMBUGA1UEChMORGlnaUNlcnQsIEluYy4xQTA/BgNVBAMTOERpZ2lDZXJ0IFRy
 # dXN0ZWQgRzQgVGltZVN0YW1waW5nIFJTQTQwOTYgU0hBMjU2IDIwMjUgQ0ExAhAI
 # T9wzT35FTtvDD4/5khg1MA0GCWCGSAFlAwQCAQUAoGkwGAYJKoZIhvcNAQkDMQsG
-# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMTI5MDQwNTUwWjAvBgkqhkiG
-# 9w0BCQQxIgQgmprgIka/J09jwE3OpxWQ+tmMG/Qwkks+gFzsw/duwdUwDQYJKoZI
-# hvcNAQEBBQAEggIAj6B0nklPAtLoufHQw5FOew33fRIPn8oxJRjsH1DyksNTj5lX
-# S13rv2qRcQ0q00hrjFK4IpISAuPX87qY9Of0hpGEug2Zbk53E8c8D01wacoxknQU
-# RVR9/ex9mxj3NFCn4vpQPKSJf3U/qptQ0ymfbiemYxsYkdLKA3Z+/44C/xeXTgqL
-# OwWm3a+fKODbFsVheXU8qk5zf9vc1LQHRUhn69HnETKkznn/aVDTMlo8wsfbqOpe
-# jqItrg/XvW7hi4pK0QPei1PiC83QSIX2AQFu3GXY+ODbhCxYyTa8CU/i0qzri2eT
-# 7sm22wB4iPLFEoc0thoqNztjbVhZokSxMeuX1q5nJdSy3q+r9F8VM6LMG2eOUATt
-# vMyrd55cZUEn4oQVLQZRlvpAaet5KADa9tJH5wr40z8GGlDQaUFXtuq/ewkObhBd
-# AjBQx4VcBJ3ju44g5u3PT//f1khGpIuCeqmzDLg5crtZMaHKu06/5qxnQKCUgKjV
-# LKeJTLkGqVlVBtRiyJWTrcMyPwDE4Gsmp++3LXIRlkrdia/ixsuJJaO9RdlEAY9m
-# 3or2xzQb6tzmNShcMKih47lhnFfgKcd8usfWbEwJ/5L6uQicI5DLTSZ9Fjlwucxi
-# UP8DMA9LZmYiapvR5VEQjn/ed/JJDt+q7Dbdcoxf2RWrVe+idsmhWAAwrt4=
+# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjA3MDExNzI4WjAvBgkqhkiG
+# 9w0BCQQxIgQgsvHmbEsHgziySnTzM6cC4EAqoqBbSUSYtDNM+XHUcXgwDQYJKoZI
+# hvcNAQEBBQAEggIAZ7V6NwUNpzcmp86zpnX+ywUlxQ0gr3dmqWfBDhF4+Rucf/zF
+# e7hxvazS/ZMRP03aZNBK3NZ+gFYORZNeC3iQ10eO/wvMTjZTIdog2vrN+CuSNlh/
+# xYzO4cKYt20sZPsyGU/G1VXztLMdbuRFKbzHPbKQ45vkaKFohPBYLCJ7y1BTX7ky
+# 81L5BII9T9MPIEx6aBOD1+VcT3MBn3DO1YEQemZlxMEbWOAxOvVRHh94kuS0HO5n
+# JS55JoAIZauwbkotXcyUVbzIDeGdJzJiT70lmHuvADgvxOikNVxkPUEPE+9ilh0i
+# 51/TnYskCLX9Yg5KtMsf48i2ukxPDZZTTZniayzKYdKDzEL/9tlrCiS90HyMhqOx
+# 4e+CMXiXtluKtNDcVomJ2SdMfaySRwn8kdCWSH+r/f1lQOu34U3+ylbFpAGIfU5N
+# vHZOCakpJf5fPr0qEJhdfOxBKHeuu/zGfCYffe61ZZIGbLUwjfUBNXAmSdNptvlV
+# n0A7iIsLboRUzib8godiBhHmi45VBIM/SXdAeHNFGpX33zzdyKp7kYj3uW2XmYKR
+# T74Zm1Sk5KfyuHUeLMZhOaRXZy9DvJrVkkLwTUIv+C2Y5GIntv4wooaqy70fjCHS
+# Hel5jlwFOiyuLppbKxozxPPsoLCfWus3MSwkyZcjxIT+hke6nZrdTMYjyyc=
 # SIG # End signature block

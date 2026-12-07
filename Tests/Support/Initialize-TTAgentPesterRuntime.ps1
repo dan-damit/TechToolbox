@@ -24,16 +24,36 @@ function Initialize-TTAgentPesterRuntime {
     }
     $semanticAssemblyPath = [IO.Path]::GetFullPath($semanticAssemblyPath)
 
-    foreach ($assemblyPath in @($semanticAssemblyPath, $agentAssemblyPath)) {
-        $fullAssemblyPath = [IO.Path]::GetFullPath($assemblyPath)
-        $loadedAssembly = [AppDomain]::CurrentDomain.GetAssemblies() |
-            Where-Object { $_.Location -and [IO.Path]::GetFullPath($_.Location) -ieq $fullAssemblyPath } |
-            Select-Object -First 1
-        if ($null -eq $loadedAssembly) { [void][Reflection.Assembly]::LoadFrom($fullAssemblyPath) }
+    $authorizedAgentPaths = @(
+        (Join-Path $moduleRoot 'AgentRuntime\TechToolbox.Agent\TechToolbox.Agent.dll'),
+        (Join-Path $moduleRoot 'src\TechToolbox.Agent\bin\Release\net10.0\publish\TechToolbox.Agent.dll'),
+        (Join-Path $moduleRoot 'src\TechToolbox.Agent\bin\Release\net10.0\TechToolbox.Agent.dll'),
+        (Join-Path $moduleRoot 'src\TechToolbox.Agent\bin\Debug\net10.0\TechToolbox.Agent.dll')
+    ) | ForEach-Object {
+        if (Test-Path -LiteralPath $_ -PathType Leaf) { [IO.Path]::GetFullPath($_) }
     }
+    if ($authorizedAgentPaths -notcontains $agentAssemblyPath) {
+        throw "Selected Agent runtime is outside the authorized current-candidate paths: $agentAssemblyPath"
+    }
+
+    $agentAssemblyName = [Reflection.AssemblyName]::GetAssemblyName($agentAssemblyPath)
     $agentAssembly = [AppDomain]::CurrentDomain.GetAssemblies() |
-        Where-Object { $_.Location -and [IO.Path]::GetFullPath($_.Location) -ieq $agentAssemblyPath } |
+        Where-Object {
+            $_.Location -and
+            [IO.Path]::GetFullPath($_.Location) -ieq $agentAssemblyPath -and
+            $_.GetName().Name -eq $agentAssemblyName.Name -and
+            $_.GetName().Version -eq $agentAssemblyName.Version
+        } |
         Select-Object -First 1
+    if ($null -eq $agentAssembly) {
+        $agentAssembly = [Reflection.Assembly]::LoadFrom($agentAssemblyPath)
+    }
+    $semanticAssembly = [AppDomain]::CurrentDomain.GetAssemblies() |
+        Where-Object { $_.Location -and [IO.Path]::GetFullPath($_.Location) -ieq $semanticAssemblyPath } |
+        Select-Object -First 1
+    if ($null -eq $semanticAssembly) {
+        [void][Reflection.Assembly]::LoadFrom($semanticAssemblyPath)
+    }
 
     $requiredTypes = @(
         'TechToolbox.Agent.Configuration.AgentRetrievalConfiguration'
@@ -58,8 +78,8 @@ function Initialize-TTAgentPesterRuntime {
 # SIG # Begin signature block
 # MIImyAYJKoZIhvcNAQcCoIImuTCCJrUCAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCAC8ALxUgS7B6WV
-# qw9ZVqDpu8oNUM5vxLoyp3qz5hH6vKCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCCpZ1sC7vca9laM
+# n+KjQ6raUmphimxNbSwhoDk2Ch3PlKCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
 # 5+/bUOIIQBhaMA0GCSqGSIb3DQEBDAUAMGUxCzAJBgNVBAYTAlVTMRUwEwYDVQQK
 # EwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5jb20xJDAiBgNV
 # BAMTG0RpZ2lDZXJ0IEFzc3VyZWQgSUQgUm9vdCBDQTAeFw0yMjA4MDEwMDAwMDBa
@@ -236,31 +256,31 @@ function Initialize-TTAgentPesterRuntime {
 # RGF0YSBTeXN0ZW1zIFMuQS4xJDAiBgNVBAMTG0NlcnR1bSBDb2RlIFNpZ25pbmcg
 # MjAyMSBDQQIQaUxS13LZ+T2yWtALNyBsbTANBglghkgBZQMEAgEFAKCBhDAYBgor
 # BgEEAYI3AgEMMQowCKACgAChAoAAMBkGCSqGSIb3DQEJAzEMBgorBgEEAYI3AgEE
-# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCBc
-# Kg1wFO9JV3wXxmAC5eiZhIrO6iQDqNQ5tUWjVcwKJjANBgkqhkiG9w0BAQEFAASC
-# AYAaBPKVGClgjWIDg7LfmVBLGzrJEHkqZv//lmSnkRMJWRq7QGFFGAbYhUVs+j7c
-# AuGYE5tVBXLOM7vOWciKYQD/kZLt7SFejX7XlEj5I3meKW0b11fMI9SX+12flVwW
-# kcfPojSWIiO+opVB8J957pKZiQAH+OS/W/sRrwmhRigpoY0iOLNBaoQPJ1lZapEg
-# FGd9qMWETJmzycOO1VCWMAiLM1SgoI644cgQfeDwAL4d63MWSG3nC7vXEvNPXUVo
-# GV24/nowfc5j7K8R5g3dTlOcSQvS1uRMCyJM0FLKJAfH8zsljN/c9DPPU5aI0rWG
-# YUioOWd1mqLVrYJ20Qx4KLHmk6GU5smIsdkh0HImEKIJZ44q3KjYWf0fAJbRq4ai
-# +/8jr7vkLPGldXUqNhTKWttHg/YY7+U/aoxxx9bH93EhV3X2TGB9msWyU4bR1h8j
-# wlFbPgnC1gWo4Kyi5HS+2MtUvH5tz2qWXlyvmNmA3VIA0Cc2WIZe1VS5FQtj/CDV
-# WNihggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
+# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCA4
+# xsps9gA8K4Uc94KdgPl+uUpH+NyY+j2Fc847T3+nozANBgkqhkiG9w0BAQEFAASC
+# AYBgSKjiFpf3NVgc9pQ/EYTkqosgv09GZP5Z/b6+G/zYHVHMq+meUKjv3myNd5K0
+# gkumxQ17u3CE6OvKevlhZlzwkvE7Wgc/XiYExqvhUBnl+XZap29E/y8VpY2dW6X7
+# L/Y4cjWx44jNbBCcnpIsKAbM+t4MfH1sXmFg8s/aosqy1QbDPO6wT7Dn54Xsk2H9
+# DivMyQUhHoTs5ZBwZ+mwP9wJS74lqt1wowokKUfus0Mz7uiVZ1Y2UoV/8dQLkW4D
+# lH8cbmNOBTWJimDAl88LHtTt/gHr4UNBwrQStps97bVsM47cfCUYo43kBczs67RJ
+# c8maWLs6jTy7a7968+SSCSSRmUIreSKruxAoAfubbBkhs7T4WqwDgE1vqiCbrsjc
+# RLkU+lz5stbhRnMHdNAFOX7PrbNQ1kmgIeyU4eqarR5mSX1cz6tlzijTojKL4cFN
+# xXc7rpilvgP86EC4JUOe1KOi7CdDZVwJXPmhqb/LMFaqvP+3cXa9dvNyzAzZzMf1
+# XMOhggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
 # UzEXMBUGA1UEChMORGlnaUNlcnQsIEluYy4xQTA/BgNVBAMTOERpZ2lDZXJ0IFRy
 # dXN0ZWQgRzQgVGltZVN0YW1waW5nIFJTQTQwOTYgU0hBMjU2IDIwMjUgQ0ExAhAI
 # T9wzT35FTtvDD4/5khg1MA0GCWCGSAFlAwQCAQUAoGkwGAYJKoZIhvcNAQkDMQsG
-# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMTA5MDUwMDQ0WjAvBgkqhkiG
-# 9w0BCQQxIgQgmJtrqsDDqePWF0KjXyPfQ1YU5CdMyapcYmy/nrXMQlUwDQYJKoZI
-# hvcNAQEBBQAEggIAe2rY3/8HJIIqMwa5iAr4VmQzT4u6LFqUdpvT1wrTDctJdwV/
-# a4h5cJm58K05KBIpmRfgDxR3mMndkGiN8najZQ6mCES9aLdtwqKqJraUq1225XX7
-# QxjPGUu2ANMpGW6ZXd/t69/PqT1ZmewlEY9XmPgIQ9FFCpjGQAZqVsYH2N70CTIb
-# 53exAJ/5+tS7vpMdKYvNhYpJYn8Q9JI6KgMMnxV4QRuiEmqUKKZhh6Cp3KuiGWA8
-# 22T1B1DTQgUpaRpZ/l6MFnmkRBg9KyqqshS/r+i1DLWqikDOAnt7DaDb/K7YsvOX
-# UZMICGCJz9TESIQYwoFrAD6tnG5i2S341VIa/qKfW/LH1BlvGahQ1q64uoxIrsuf
-# YxhCl2T0xpMDwfsHmZQbZS7/W52UzsRv+B5fXIl2cUhCXdscB71OgxgknaMnlpBz
-# WnPRQ41yU8880DybnTEi6tvmragyXjd7nsfZRygEFsedNPbxLU0KYOBAnA9gjiB/
-# GuTf47p3Gfor3YaffncHkE1CEzP/Gu1eqfg1VeWrQ1COkpZmj7zf/8S6WQNUfyu9
-# HHNNstoG0UIrMooMS2fKHxo0Pzjhu2acmjBULHkRqk7zoaFFq+1RH3LtMaOylDku
-# o2pPDsXn7jiXzK5Q8yLU+kfCHaXK80FQ52B10mevNtRtikDm+Uf63x9PTyc=
+# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjA3MDExNzIwWjAvBgkqhkiG
+# 9w0BCQQxIgQgSRMWqNCfLaifxs6u1/5ATeBCMc6CYvR7yx74km+TtKMwDQYJKoZI
+# hvcNAQEBBQAEggIAb8HODXLkvC2b42fD7N5lOUlQ+oLalx4sJVnGUnVZTO3HFh6b
+# QHBgQJwPsYrWZ9qFcsL8F8PLbf8hJX/bBhX04v6PHNxaX0ctlAAin3RP9cM75ady
+# PhO3sAYBoEFCZZJK1La+Au1i5kJ7lwjZqj0sPkHwic8E7wCVzCuMEFDtY1DmOplA
+# UkRnnREj5wvNv7QjkLmSOSCknC4hZ4pk/OF3tVcMw3n5q4nuYune7nPbvUtTqwmh
+# m8lfY1hoAD2PGNRsX4d3PAebiX1/qaf6isEL5kVwG1jevMTbMnsWqPUWiP7WYISd
+# sgREDQtevfJbsGKFiuAG1lrnGv+wvixi+DYGuBJfeDoQWXAHURda7Gmv1K4gaFO2
+# dalALNqHPS8FZ11vqIA2PYtutFD4IA5adwlfm8ulp3Y+ndxukMFrtGWrox2yfZPG
+# xXR0YomRhzCDsavDyTRVcBAvJ6ktZOVNzFIkzT2qSPpCKHRpvRSlq4C7Yq53EJRQ
+# vqorQdOXZmQ9dOy2XKp7OUAGwo9LIlELIofovUqcil7RrYdgt0DKt9bcra+nbW62
+# jL5q1b3F9qnnhLQm3WXxsOA+YR2SIcaIHxGswHG/0eMdqTLdZjw9g4jscMAcZj3N
+# lTmJp1XuGJaaM24ChTyUlJkueuaGgjaucEXdvaKwDIJtmO7ehqIjLtRf/xA=
 # SIG # End signature block

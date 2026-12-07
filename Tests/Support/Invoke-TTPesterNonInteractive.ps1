@@ -9,6 +9,8 @@ param(
     [Parameter(Mandatory = $true)]
     [string] $ResultPath,
 
+    [string[]] $ExcludePath,
+
     [switch] $DiscoveryOnly
 )
 
@@ -20,6 +22,7 @@ $selectedTests = @()
 $resultPathFull = $null
 $requiredPowerShellVersion = $null
 $mode = if ($DiscoveryOnly) { 'DiscoveryOnly' } else { 'Execution' }
+$excludedPaths = [object[]]@()
 $discoveredCount = 0
 $selectedCount = 0
 $testsExecuted = 0
@@ -93,6 +96,14 @@ try {
         throw 'The supplied test path does not exist.'
     }
     $selectedPath = (Resolve-Path -LiteralPath $Path).ProviderPath
+    $excludedPaths = [object[]]@(
+        foreach ($exclude in @($ExcludePath)) {
+            if (-not [string]::IsNullOrWhiteSpace($exclude)) {
+                $resolvedExclude = Resolve-Path -LiteralPath $exclude -ErrorAction SilentlyContinue
+                if ($null -ne $resolvedExclude) { [string]$resolvedExclude.ProviderPath }
+            }
+        }
+    )
     if (!(Test-Path -LiteralPath $selectedPath -PathType Leaf) -and !(Test-Path -LiteralPath $selectedPath -PathType Container)) {
         $failureCode = 'InvalidPath'
         throw 'The supplied test path is not a file or directory.'
@@ -114,10 +125,17 @@ try {
             $configuration.Run.PassThru = $true
             $configuration.Filter.FullName = @($FullNameFilter)
             $configuration.Output.Verbosity = 'None'
+            if ($ExcludePath.Count -gt 0) { $configuration.Run.ExcludePath = @($ExcludePath) }
             $pesterResult = Invoke-Pester -Configuration $configuration
         }
         else {
-            $pesterResult = Invoke-Pester -Path $selectedPath -FullNameFilter $FullNameFilter -PassThru -Output None -ErrorAction Stop
+            $configuration = New-PesterConfiguration
+            $configuration.Run.Path = $selectedPath
+            $configuration.Run.PassThru = $true
+            $configuration.Filter.FullName = @($FullNameFilter)
+            $configuration.Output.Verbosity = 'None'
+            if ($ExcludePath.Count -gt 0) { $configuration.Run.ExcludePath = @($ExcludePath) }
+            $pesterResult = Invoke-Pester -Configuration $configuration
         }
     }
     catch {
@@ -233,6 +251,7 @@ $envelope = [ordered]@{
     Mode                      = $mode
     SelectedPath              = $selectedPath
     FullNameFilter            = $FullNameFilter
+    ExcludedPaths             = $excludedPaths
     DiscoveredCount           = $discoveredCount
     SelectedCount             = $selectedCount
     TotalCount                = if ($hasResult) { [int]$pesterResult.TotalCount } else { 0 }
@@ -280,7 +299,7 @@ try {
     }
 
     $parsed = ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($tempResultPath, $utf8)) -ErrorAction Stop
-    foreach ($field in @('Mode', 'SelectedPath', 'FullNameFilter', 'DiscoveredCount', 'SelectedCount', 'TotalCount', 'PassedCount', 'FailedCount', 'SkippedCount', 'NotRunCount', 'TestsExecuted', 'Duration', 'Result', 'ProcessId', 'SelectedTests', 'Failures', 'FailureEvidenceTruncated', 'FailureCode', 'AgentAssemblyLoaded', 'PowerShellVersion', 'PowerShellEdition', 'RequiredPowerShellVersion', 'SchemaVersion', 'CompletedUtc', 'RunnerExitCode')) {
+    foreach ($field in @('Mode', 'SelectedPath', 'FullNameFilter', 'ExcludedPaths', 'DiscoveredCount', 'SelectedCount', 'TotalCount', 'PassedCount', 'FailedCount', 'SkippedCount', 'NotRunCount', 'TestsExecuted', 'Duration', 'Result', 'ProcessId', 'SelectedTests', 'Failures', 'FailureEvidenceTruncated', 'FailureCode', 'AgentAssemblyLoaded', 'PowerShellVersion', 'PowerShellEdition', 'RequiredPowerShellVersion', 'SchemaVersion', 'CompletedUtc', 'RunnerExitCode')) {
         if ($null -eq $parsed.PSObject.Properties[$field]) { throw "Result envelope is missing field: $field" }
     }
 
@@ -312,8 +331,8 @@ exit $runnerExitCode
 # SIG # Begin signature block
 # MIImyAYJKoZIhvcNAQcCoIImuTCCJrUCAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCBQD0zEcgSjQIhA
-# Eez1VxN/uZJpt3xZgVQJccvQCbLM9aCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCDn+sae/FVdQ1XS
+# bZO1dqRvARLxkzWKAqalOBpTEcpI+KCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
 # 5+/bUOIIQBhaMA0GCSqGSIb3DQEBDAUAMGUxCzAJBgNVBAYTAlVTMRUwEwYDVQQK
 # EwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5jb20xJDAiBgNV
 # BAMTG0RpZ2lDZXJ0IEFzc3VyZWQgSUQgUm9vdCBDQTAeFw0yMjA4MDEwMDAwMDBa
@@ -490,31 +509,31 @@ exit $runnerExitCode
 # RGF0YSBTeXN0ZW1zIFMuQS4xJDAiBgNVBAMTG0NlcnR1bSBDb2RlIFNpZ25pbmcg
 # MjAyMSBDQQIQaUxS13LZ+T2yWtALNyBsbTANBglghkgBZQMEAgEFAKCBhDAYBgor
 # BgEEAYI3AgEMMQowCKACgAChAoAAMBkGCSqGSIb3DQEJAzEMBgorBgEEAYI3AgEE
-# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCBu
-# CMd+k5fcRG3M+ALEj22EJwODQRa7dfv3gj57+QMEvzANBgkqhkiG9w0BAQEFAASC
-# AYCUJyc2qWhrEG7Sqpq0TlfR4jD6iu1nkWzq1MT/J5+WruReL8yVWjwPLFuoSItd
-# rUbYV44iXx0QQpFn7N/cu6/GpB3/sUKvrFvy4q8ZcLpANuKea06oLyZ3rh9nL3Bo
-# uFsMN2bYrhSH7fb3clKQ3k1h45YfOjt/zEv2Gy2KlwRtxdZbZJAvlNI53qnOOl6+
-# LsdqkTjs0fYVcnptrY+380wJMmuwNJ6i3riM2pauM9jffbCYBOMcewZBmOWw2wS9
-# CtB2NhPY5PojBFDkZvQAFxJk6p30OJmv7j3atC5J9WoIem2EBjQXDD92/+XIzBHt
-# j8/Lr8v/1IB6CDbQqH+q79w5TkF3xW9dUeSKEqsftS/AoGpQyao7daVZMVtinUb8
-# O2VCg1c0/S0ICHrIlwCZgdemzqoTPQWwviSLDPZC0wxdESXFQGRcUp82eY1yGc0s
-# z3HIbOaiQ9Vw9n1ERIh7341To/mIP1So4eiXMOjwtjtmL+1c2jK20Di2kF614+4p
-# 1B2hggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
+# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCDf
+# Gn6c1S6ax0/1mEqOVhRqt4mFqPp3hhkdQHeUpf1TEDANBgkqhkiG9w0BAQEFAASC
+# AYCMJzuY5/XcU8pTPVc6uvVUMdkXXxKD//5xRG9UsMw7blliN5F2fIcWugWDrDdF
+# w8E4+Qg3pcGpov82yLWnz6Mk2t/+EvqB27mV2FWybHT7AYoOA/al/wxKTFEP+qZr
+# gY2O/Jl0csXXXOOabQFJydL3ZLI2Cky6c5iB6hG59i6iB0Zfp5xrdHej69cwBrkJ
+# 6j/FZMlJL20ZSj7KnJNwSAoNZ+vgDCXQ+53wvzcXjigC9az/zyIxuVs/rb7qkqFJ
+# QvxBLLehahIYVHh5HkQaZDEa/prPm1jHI/0MNKGQPYj/Dw4cOM5lrX+6AkGbn/OT
+# BuvbC0jGRjmGWMFbFbaLKAOQ3lAguP3ayOebWNFlvc1AKLk6eXpQqJoK7Higdazr
+# YM7z8/6jEoQpwf+5ldXE+BTyvS/arZEyTK0RNr7fkBm1yMHcbcLnEPx1Wx8t4kVJ
+# vGB8IcBKnjOnUjGrq5bZp8gkYFwzHN7eVu2I2DK60+KnLarLZId2It6qMZuRTIIi
+# y7ShggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
 # UzEXMBUGA1UEChMORGlnaUNlcnQsIEluYy4xQTA/BgNVBAMTOERpZ2lDZXJ0IFRy
 # dXN0ZWQgRzQgVGltZVN0YW1waW5nIFJTQTQwOTYgU0hBMjU2IDIwMjUgQ0ExAhAI
 # T9wzT35FTtvDD4/5khg1MA0GCWCGSAFlAwQCAQUAoGkwGAYJKoZIhvcNAQkDMQsG
-# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMTI3MjIxNTI5WjAvBgkqhkiG
-# 9w0BCQQxIgQgvaSbirsl9B+2FsNARYLuqK6hS7yij/ZbYu6Jkn1SGOYwDQYJKoZI
-# hvcNAQEBBQAEggIAivGAAk3JuD6e6ijSO8ahLq+ElFJD6jwKUF4MFTiO7FRltiCm
-# SxNmH/RbSk6pwp9oJ/Ao4Xh4RMGx0nHtLQu/MRvWfsRY8WQvZInAQbwvFKlSNK53
-# EujPGP1uVsjf2H1Vwk0YBcAwyztq8Ctfk1dmKyT6udUGdjFbmQJEkC53ftJf95ZF
-# jtTmUJs0EI5hTKyVEZbgNZ9Cd/NsMv6d8DpNRtOqG9GhiuBCbYNOuUsx4RSNfkTb
-# d1aemNouhElqfTuWyG95z8vG0GLEcJpI4RPPZQVMxY0sT63g8H0KpYzhVm0U8p8I
-# WPrCr93SbtNLZUR6iT6MFegLzzMIAtiJPRJVnoaHyF2JpxTkaHTOAcgjdn63+MYj
-# 4spcISxu4VYT2LfMNrnYjPk4+y2dXbkpc9+1yad1mbop6038iOEJl4obFeFv/l8Y
-# TVsZIJWr+TzsGv3dhTeXFMMONN8SKkIxJWeS46/P1LRzPdvqr5DKQnCdw66tkWYp
-# Of6doV3XFFrXh2zbC2J/HRguxPWedV8JFLRJd6pWarSUd+LkV7yxgOkQQKO9tV/P
-# Cy0eV565OHRSl11Ev/5KlVuZ0IiGgZZmmJgqyLkxR9pPu139aOKLXhY+2ZFYb7yS
-# qmcj+dcw/9kDyCrywSy8LWc1qIASNsfIi/+TPnvB7ykIRdaCGlCRIawXu4c=
+# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjA3MDExNzIyWjAvBgkqhkiG
+# 9w0BCQQxIgQgLlIvoQbu5F/hy/E3NdqhlEhp+tk90kZvjbVVNBbFLhowDQYJKoZI
+# hvcNAQEBBQAEggIAr7/f6jvBgTRTZl2uEApxWRAPoo9X6VoFLtqNqm8S94TyweEn
+# 6iteuBEYhpVJReTetrcXoN+5vDuavldkFvtu5KN0y+ntX8IG/+qtYgYty3l4hfWI
+# BKqpKslPZYv8UbD17qGXz00AcTlkiDrOGFtlvOTdbt+TCsl+hQAWEVFmQLoKso/f
+# dHXghO65XN818pT5hDBpYh8jEWqb61TIIejLZknZjHCkSb28r177RJCWMxbeUFma
+# gGURg2mVqpiXhvnU2xRU+N4hI+xtXv8T1FfG8Z2m16hyEd0qbDGtAKzIqDBbxiUt
+# 4aKbUJ9d0Eq/wKsOVOauTMXb+SfwUJfY7QvTFGOyUahJd+PBoBjTcHKjKDh84qZ1
+# Gb8tJuMUFBjkbyxGD3nAM72Vap5458RRwqTDG1UePJM+UReQaHHiWtSE2AOgmYK4
+# mTxltlLVN/nuMCE9Ki4e976hv50AuTrLIihVnmvnqcwn0MuWTts43aSH+NIvQWty
+# XjHbShbroIchN3EjI4jyxkCFTCaBYkYoUGxKdZnBuo0KDVyYdQ8UI9eWsNvr001o
+# z/5VM7FttKkWV7ZbgMl8kKqbsQeG0NHKZmfgBEmMHRqz2RgPRRRVeRQgMWYnsCJb
+# YEJM6Hjy+Hh67fS0AslI3vXl7J6iO6HoKPyJ/+xLyktHKF2t6GJ/ypNtnnk=
 # SIG # End signature block

@@ -2,11 +2,8 @@ Describe 'Invoke-TechAgent host-to-child destructive approval protocol' {
     BeforeAll {
         Import-Module -Name (Join-Path $PSScriptRoot '..\TechToolbox.psd1') -Force -ErrorAction Stop
         . (Join-Path $PSScriptRoot 'Support\Import-TTInvokeTechAgentPrivateHelpers.ps1')
-        $agentAssemblyPath = Join-Path $PSScriptRoot '..\src\TechToolbox.Agent\bin\Release\net10.0\TechToolbox.Agent.dll'
-        if (-not (Test-Path -LiteralPath $agentAssemblyPath -PathType Leaf)) {
-            throw 'The built TechToolbox.Agent assembly required by the production approval protocol helper is unavailable.'
-        }
-        [void][System.Reflection.Assembly]::LoadFrom((Resolve-Path -LiteralPath $agentAssemblyPath).Path)
+        . (Join-Path $PSScriptRoot 'Support\Initialize-TTAgentPesterRuntime.ps1')
+        [void](Initialize-TTAgentPesterRuntime)
         $script:approvalHostPath = Join-Path $PSScriptRoot '..\Public\AI\Invoke-TechAgent.ps1'
         . $script:approvalHostPath
         $script:approvalProtocolPrefix = '__TT_APPROVAL_REQUEST__:'
@@ -233,8 +230,8 @@ function global:Invoke-TestApprovalChildProtocol {
 # SIG # Begin signature block
 # MIImyAYJKoZIhvcNAQcCoIImuTCCJrUCAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCCVgZ1f035BFHmy
-# J+9jr0E8cktPxfMBvo1z68JAFSJq46CCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCAqPDeYy6aDQOka
+# keLccHMEBoO4TYP8WeaPerwWMNiEfqCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
 # 5+/bUOIIQBhaMA0GCSqGSIb3DQEBDAUAMGUxCzAJBgNVBAYTAlVTMRUwEwYDVQQK
 # EwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5jb20xJDAiBgNV
 # BAMTG0RpZ2lDZXJ0IEFzc3VyZWQgSUQgUm9vdCBDQTAeFw0yMjA4MDEwMDAwMDBa
@@ -411,31 +408,31 @@ function global:Invoke-TestApprovalChildProtocol {
 # RGF0YSBTeXN0ZW1zIFMuQS4xJDAiBgNVBAMTG0NlcnR1bSBDb2RlIFNpZ25pbmcg
 # MjAyMSBDQQIQaUxS13LZ+T2yWtALNyBsbTANBglghkgBZQMEAgEFAKCBhDAYBgor
 # BgEEAYI3AgEMMQowCKACgAChAoAAMBkGCSqGSIb3DQEJAzEMBgorBgEEAYI3AgEE
-# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCAu
-# b1BZC8hXZDcENJXu7DrB4r340Trm79MuiiQtgnHJ/zANBgkqhkiG9w0BAQEFAASC
-# AYARhn6gEvj+Xl/8VXwH+/IUPBlRonc7OohZ6azFfKG1a6uFRqePQAKpCY8ig8+N
-# oqmb9E9z+jdC54mYFm2nvfKqkHmwXyXa8AR/RMbslzgYnHxov1wiK6723dWrqbF4
-# oar8lMe1jRRn4Hwxa7OhpkiB9EsPnBupKb3gwAVgntQcVNsbQYfETmJ2K/HqR+jh
-# cmVXuKiB5Fq/2LQ+YZxJaYF//nQWfYDTWmHGMHQZ8lzamvo3dcEJXP3/qkiRUw0u
-# llNT9oPAYlP3TyZvnAk465F0l+erFn5NLtD/kukgW5PMyHlb30/w3uMJ+UqF6GA5
-# /scMTJsw8oqhhguU3MB5EgJsRhjT/A1/2U0lc8uqM+OobQl8piWzPYAGiNZL9nta
-# paXqK4Ow+rgT4V6z0rBXBg0vUmV0sYGSkskkh9O55jEjwi8Q1KuwxqLRfyRlE3zf
-# C6rDV0N1IFnue8HGRHxuvUYFy1LlSOCFnKgBfVnm/sKx0poW9ZIoh1B1wDICIdiR
-# g6qhggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
+# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCDO
+# ESiqAT39Jh/hA7oLKqbozPJgq4pdXCyj1A4OkboJdDANBgkqhkiG9w0BAQEFAASC
+# AYAzHDLbejYiLKAcjXdNVSsDsY0JXi1NS1jMUXkRJ4fksvyEHx3R74VuD+8Lgw2G
+# yTUj+e4r4YM49eMC0xIwwYovKfB/kV+ykUHOlJYiey3pFD6YEPkewIJGX77Lsfoo
+# 8a0VLMzUUXUChsduiTCSZQN2B0T1//oqkg05M+PFgaytRyXSGl1gezTOecxRrw+d
+# icmiVej8MfEq++/3eU0Yt1Ww/74w+IgPbVTerSLaEYrVQW2t0AzGseT4PmJIhNVB
+# 74vXDPp/08AaND2WZ1GxnhJjM5ai8jTfiL2KS1OQwnvJaNM5QxgOlqMExPE2TM29
+# trRdCRVSJqVKsK31Kr4TfHBsSwbQlH+vIwCaKsTb20F7Zc1Qvt9IwmgNG7rAosIy
+# n7ZTjqXkoI0Hdj0KA6sriBDEkXxnl3gdRGhbrBOMof8gPadEqMpf++dvPT348qGU
+# VDY+wleRl9WrXmZIiR7wTuzXhqbU2fxy+tXYxXAlBjOki/va9DptNZlroO53wH+d
+# lR2hggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
 # UzEXMBUGA1UEChMORGlnaUNlcnQsIEluYy4xQTA/BgNVBAMTOERpZ2lDZXJ0IFRy
 # dXN0ZWQgRzQgVGltZVN0YW1waW5nIFJTQTQwOTYgU0hBMjU2IDIwMjUgQ0ExAhAI
 # T9wzT35FTtvDD4/5khg1MA0GCWCGSAFlAwQCAQUAoGkwGAYJKoZIhvcNAQkDMQsG
-# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjAzMDQyMDE1WjAvBgkqhkiG
-# 9w0BCQQxIgQg6fumKsO4NLGsGCp/K7n2/p/2Ixli19s86LvUELiSkS0wDQYJKoZI
-# hvcNAQEBBQAEggIAiZnAMQLSlnUA5ZfeCWE0m4vSsa03pY0RtfoZRdUwdG/Bg+zw
-# BF5GeLo+/vJduNae2UxVZbei3h6uk+4WFULATjNqTUhSi/ZzBHb2QL+py/044sHf
-# 0g1Rww0rwh2qnXVYMl4gusWKljKZMt6HdLDDcl/2PhTRSktme+XDJnKRswt99/8p
-# faAUGtFAWAcWNNX7iISk+9cIWqHhZA7nRCtlBx0zOoWVK1xTtaKvfNjvOZB5qlOV
-# E1i19GkbgqHerR3K1pJbroPIeyvvNIII4L2QP1h2wlKr1NOSJ5AFI+bgzLg5zWz+
-# /bxm9DzeoZBSF/XHpk8RK/LxyRUK429Hb1f0mHfI2BRLf6k2oURufavxp/KVG+WD
-# hk92tJrPYx811rFFgz41/p1CTBTD0Y30OZTMiJ4Az2sguFfQZHAZ1GYkVJ5x0s4a
-# 1vTKXLnuHK01PxIMZskgHVZhwZACN3rP3TknpPwt9JQtj1Oyfeh1N+8wrQ5SxVjs
-# 0F/MboD6zKsh0FiTN5Fa6EDCmqpEsUu7qrsh4tvR3hBlEx9dJmxBT+yM60VMiQxj
-# Wg9MFguZ/SkkrQfUEna+ImbA5TfdorWkXd2Wezq6TMnl5SnDdNzobVZt32oXDptQ
-# A0agk/WjtNWcfp7St2GRV553z1MIKgNTtExW1VF4EDgr3OHCDmaAP9Aii94=
+# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjA3MDExNzI3WjAvBgkqhkiG
+# 9w0BCQQxIgQgvT/44g+pQH7KYc1WDq4I5Hnu7wx5YV7FJBp4duXD3gYwDQYJKoZI
+# hvcNAQEBBQAEggIAroAgyUnN3piU7LLYzbTs6hKCE1NKeDbOX7cEABiInCbo70rn
+# bCb2OK+lmQLRkX9Z1kte4HrGolY4cmDE08ZfabngpFrRqZ1xKSBa4gW1rlW6Fs0x
+# ONPWePCt7seiYRs7/JKHB43vXWDAFULNn9pQOy882OyQRyCCCCIn8Oqc/93HWGND
+# MuE4jFRhDabbFo8BSUCStPsttx9+3nkKm6pe77H+wZVJexRMbdXiTiKLMNgRKQ0o
+# 9pq/JHBsQUdG2Z9kiGD5/lj4uNsqlmwxp4tvw8IdyNu4oAoS3oy78NBboP2YoRB2
+# LIWBmW2vf5mVW9YPITQUKk4k7wzE+lDJagCvWdNMkczX+3WcGp+myvKc94zfz8bu
+# 5YQ2GVvrQzyySXQKI1+4ZRpDymOFq0NbRNi+/tedF8tFQP2OjP3qK4UZf4ZhOBMs
+# JjO1CpTDMQN71ZlmyZrMQDxqKF/J6eyuiGPVGX+o0Qr2jnxzgIZCol/S2K56bGpd
+# 7gMgiuysef0yj1rmSPoVtv497bjDeHqaF0aox1eEzGoiJaGw1DSe/t4njfetBMOK
+# +k/jh8w5nZ5Yn3FvZfprYZ5AX74HB8FYSYUSor1zF6Rt7vTi5t/JyyOfGov8TrqY
+# TQZzhQpBgyIIYYrw2l13ZwqVDsvAsx2I5WC0plyMvJIwrV0O5a6ZhQ+tWTU=
 # SIG # End signature block
