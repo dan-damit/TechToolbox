@@ -6,6 +6,34 @@ This project follows the **Milestone‑Driven Semantic Versioning** model descri
 
 ---
 
+## [3.5.0] — 2026-12-06
+### **Milestone: Governed Durable Operations and Semantic Index Epoch**
+
+This release hardens durable agent execution, terminal-handoff materialization, and semantic-index lifecycle behavior for operator workflows.
+
+### **Added**
+- Added governed durable-operation infrastructure for resumable terminal handoffs, persisted execution records, and explicit operation-kind authority.
+- Added freshness-safe run-scoped verification for terminal-handoff materialization and replay-aware execution recovery.
+- Completed the Semantic Index Epoch lifecycle, including epoch-local authority, candidate publication, governed promotion, predecessor/rollback handling, and cross-process trust and concurrency controls.
+
+### **Improved**
+- Improved recovery behavior for interrupted and incomplete operations, including monotonic convergence, stale-state rejection, and safe terminalization.
+- Improved destructive-operation approval and confirmation handling across host-to-child execution, preview, and replay paths.
+- Improved semantic retrieval reliability through persisted-source indexing, stale-candidate rejection, retention isolation, streaming ingestion, and production runtime exposure.
+- Improved filesystem MCP composition and runtime assembly selection so authorized local roots and runtimes are bound deterministically.
+- Added a canonical PSGallery staging primitive shared by local preview and GitHub Actions workflows.
+
+### **Fixed**
+- Hardened persisted-artifact execution binding and corruption/lineage validation to reject mismatched or stale execution material.
+- Hardened replay and reconciliation behavior against stale content, concurrent publishers, conflicting publications, and untrusted restoration paths.
+- Improved separation of module configuration and `LocalDataRoot`-based operator state.
+
+### **Compatibility**
+- The root `.NET` runtime target is updated to `.NET 10 LTS`.
+- No migration action is required for existing configuration or public command usage.
+
+---
+
 ## [3.3.1] — 2026-11-01
 ### **Milestone: Destructive Confirmation Propagation Fix**
 

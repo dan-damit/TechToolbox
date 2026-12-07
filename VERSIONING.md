@@ -35,7 +35,7 @@ Incremented when:
 
 ## 2. Current Version
 
-**TechToolbox v0.6.0 — “Windows Operator Desktop (First Iteration)”**
+**TechToolbox v3.5.0**
 
 This release marks:
 - Stabilized TechAgent runtime packaging around core agent and local MCP adapter payloads  
