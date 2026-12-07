@@ -175,6 +175,7 @@ jobs:
             'LogsAndExports',
             'Bin',
             'artifacts',
+            'actions-runner',
             'Assets',
             'Build.ps1',
             'Invoke-GitPullAndBuild.ps1',
@@ -186,8 +187,8 @@ jobs:
             'UPDATABLE-HELP.md',
             'WINGET-SHELL-RELEASE.md',
             'commands.md',
-            'AI/memory.json',
-            'AI/memory.history.json',
+            'AI',
+            'ModelTraining',
             'AgentRuntime/TechToolbox.Agent/TechToolbox.Agent.pdb',
             'AgentRuntime/TechToolbox.Agent/TechToolbox.Agent.SemanticIndexing.pdb',
             'AgentRuntime/TechToolbox.LocalMcpAdapter/TechToolbox.LocalMcpAdapter.pdb',
@@ -220,93 +221,24 @@ jobs:
             throw "Missing PSGALLERY_EXCLUDE_JSON environment variable from exclusions step."
           }
           $exclude = @($env:PSGALLERY_EXCLUDE_JSON | ConvertFrom-Json)
-
           $stagePath = Join-Path $env:RUNNER_TEMP 'TechToolbox-publish-preview'
-          if (Test-Path -LiteralPath $stagePath) {
-            Remove-Item -LiteralPath $stagePath -Recurse -Force
-          }
-          New-Item -ItemType Directory -Path $stagePath -Force | Out-Null
-
-          $topLevelExclude = $exclude | Where-Object { $_ -notmatch '[\\/]' }
-
-          Get-ChildItem -LiteralPath $modulePath -Force | ForEach-Object {
-            if ($topLevelExclude -contains $_.Name) {
-              return
-            }
-            Copy-Item -LiteralPath $_.FullName -Destination $stagePath -Recurse -Force
-          }
-
-          foreach ($entry in ($exclude | Where-Object { $_ -match '[\\/]' })) {
-            $relativePath = $entry -replace '[\\/]', [System.IO.Path]::DirectorySeparatorChar
-            $excludePath = Join-Path $stagePath $relativePath
-            if (Test-Path -LiteralPath $excludePath) {
-              Remove-Item -LiteralPath $excludePath -Recurse -Force
-            }
-          }
-
           if ([string]::IsNullOrWhiteSpace($env:TECH_AGENT_PUBLISH_DIR)) {
             throw "Missing TECH_AGENT_PUBLISH_DIR environment variable from publish step."
           }
-
-          if (-not (Test-Path -LiteralPath $env:TECH_AGENT_PUBLISH_DIR -PathType Container)) {
-            throw "Published TechToolbox.Agent runtime directory not found: $env:TECH_AGENT_PUBLISH_DIR"
-          }
-
           if ([string]::IsNullOrWhiteSpace($env:TECH_LOCAL_MCP_ADAPTER_PUBLISH_DIR)) {
             throw "Missing TECH_LOCAL_MCP_ADAPTER_PUBLISH_DIR environment variable from LocalMcpAdapter publish step."
           }
-
-          if (-not (Test-Path -LiteralPath $env:TECH_LOCAL_MCP_ADAPTER_PUBLISH_DIR -PathType Container)) {
-            throw "Published TechToolbox.LocalMcpAdapter runtime directory not found: $env:TECH_LOCAL_MCP_ADAPTER_PUBLISH_DIR"
-          }
-
-          $agentRuntimePath = Join-Path $stagePath 'AgentRuntime\TechToolbox.Agent'
-          New-Item -ItemType Directory -Path $agentRuntimePath -Force | Out-Null
-          Copy-Item -Path (Join-Path $env:TECH_AGENT_PUBLISH_DIR '*') -Destination $agentRuntimePath -Recurse -Force
-
-          $localMcpRuntimePath = Join-Path $stagePath 'AgentRuntime\TechToolbox.LocalMcpAdapter'
-          New-Item -ItemType Directory -Path $localMcpRuntimePath -Force | Out-Null
-          Copy-Item -Path (Join-Path $env:TECH_LOCAL_MCP_ADAPTER_PUBLISH_DIR '*') -Destination $localMcpRuntimePath -Recurse -Force
-
-          foreach ($entry in ($exclude | Where-Object { $_ -match '[\\/]' })) {
-            $relativePath = $entry -replace '[\\/]', [System.IO.Path]::DirectorySeparatorChar
-            $excludePath = Join-Path $stagePath $relativePath
-            if (Test-Path -LiteralPath $excludePath) {
-              Remove-Item -LiteralPath $excludePath -Recurse -Force
-            }
-          }
-
-          $secretsExamplePath = Join-Path $stagePath 'Config\config.secrets.example.json'
-          $secretsTemplatePath = Join-Path $stagePath 'Config\config.secrets.json'
-          if (-not (Test-Path -LiteralPath $secretsExamplePath -PathType Leaf)) {
-            throw "Packaged secrets template source not found: $secretsExamplePath"
-          }
-          Copy-Item -LiteralPath $secretsExamplePath -Destination $secretsTemplatePath -Force
-
-          $configPath = Join-Path $stagePath 'Config\config.json'
-          if (Test-Path -LiteralPath $configPath -PathType Leaf) {
-            $config = Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json -Depth 100
-            $servers = @($config.settings.agent.mcp.servers)
-            $localServer = @($servers | Where-Object { [string]$_.name -eq 'techtoolbox-local' }) | Select-Object -First 1
-            if ($null -ne $localServer) {
-              $localArgs = @($localServer.arguments)
-              if ($localArgs.Count -gt 0) {
-                $localArgs[0] = '%TT_ModuleRoot%\\AgentRuntime\\TechToolbox.LocalMcpAdapter\\TechToolbox.LocalMcpAdapter.dll'
-                $localServer.arguments = $localArgs
-                $config | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $configPath -Encoding utf8
-              }
-            }
-          }
-
-          $files = Get-ChildItem -LiteralPath $stagePath -Recurse -File |
-            ForEach-Object {
-              $_.FullName.Substring($stagePath.Length + 1).Replace('\\', '/')
-            } |
-            Sort-Object
+          $stageScript = Join-Path $modulePath 'packaging\Stage-TechToolboxPsgallery.ps1'
+          $staging = & $stageScript `
+            -ModuleRoot $modulePath `
+            -DestinationStagePath $stagePath `
+            -ExclusionList $exclude `
+            -AgentPublishDirectory $env:TECH_AGENT_PUBLISH_DIR `
+            -LocalMcpAdapterPublishDirectory $env:TECH_LOCAL_MCP_ADAPTER_PUBLISH_DIR
 
           Write-Host 'Preview of files to be published:'
-          $files | ForEach-Object { Write-Host " - $_" }
-          Write-Host "Total files: $($files.Count)"
+          $staging.Files | ForEach-Object { Write-Host " - $_" }
+          Write-Host "Total files: $($staging.FileCount)"
 
       - name: Publish Module to PSGallery
         shell: pwsh
@@ -433,69 +365,13 @@ jobs:
 
           $stageRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("TechToolbox-publish-" + [Guid]::NewGuid().ToString('N'))
           $stagePath = Join-Path $stageRoot 'TechToolbox'
-          New-Item -ItemType Directory -Path $stagePath -Force | Out-Null
-
-          $topLevelExclude = $exclude | Where-Object { $_ -notmatch '[\\/]' }
-          Get-ChildItem -LiteralPath $ModulePath -Force | ForEach-Object {
-            if ($topLevelExclude -contains $_.Name) {
-              return
-            }
-            Copy-Item -LiteralPath $_.FullName -Destination $stagePath -Recurse -Force
-          }
-
-          foreach ($entry in ($exclude | Where-Object { $_ -match '[\\/]' })) {
-            $relativePath = $entry -replace '[\\/]', [System.IO.Path]::DirectorySeparatorChar
-            $excludePath = Join-Path $stagePath $relativePath
-            if (Test-Path -LiteralPath $excludePath) {
-              Remove-Item -LiteralPath $excludePath -Recurse -Force
-            }
-          }
-
-          if (-not (Test-Path -LiteralPath $AgentPublishDir -PathType Container)) {
-            throw "Published TechToolbox.Agent runtime directory not found: $AgentPublishDir"
-          }
-
-          if (-not (Test-Path -LiteralPath $LocalMcpAdapterPublishDir -PathType Container)) {
-            throw "Published TechToolbox.LocalMcpAdapter runtime directory not found: $LocalMcpAdapterPublishDir"
-          }
-
-          $agentRuntimePath = Join-Path $stagePath 'AgentRuntime\TechToolbox.Agent'
-          New-Item -ItemType Directory -Path $agentRuntimePath -Force | Out-Null
-          Copy-Item -Path (Join-Path $AgentPublishDir '*') -Destination $agentRuntimePath -Recurse -Force
-
-          $localMcpAdapterRuntimePath = Join-Path $stagePath 'AgentRuntime\TechToolbox.LocalMcpAdapter'
-          New-Item -ItemType Directory -Path $localMcpAdapterRuntimePath -Force | Out-Null
-          Copy-Item -Path (Join-Path $LocalMcpAdapterPublishDir '*') -Destination $localMcpAdapterRuntimePath -Recurse -Force
-
-          foreach ($entry in ($exclude | Where-Object { $_ -match '[\\/]' })) {
-            $relativePath = $entry -replace '[\\/]', [System.IO.Path]::DirectorySeparatorChar
-            $excludePath = Join-Path $stagePath $relativePath
-            if (Test-Path -LiteralPath $excludePath) {
-              Remove-Item -LiteralPath $excludePath -Recurse -Force
-            }
-          }
-
-          $secretsExamplePath = Join-Path $stagePath 'Config\config.secrets.example.json'
-          $secretsTemplatePath = Join-Path $stagePath 'Config\config.secrets.json'
-          if (-not (Test-Path -LiteralPath $secretsExamplePath -PathType Leaf)) {
-            throw "Packaged secrets template source not found: $secretsExamplePath"
-          }
-          Copy-Item -LiteralPath $secretsExamplePath -Destination $secretsTemplatePath -Force
-
-          $configPath = Join-Path $stagePath 'Config\config.json'
-          if (Test-Path -LiteralPath $configPath -PathType Leaf) {
-            $config = Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json -Depth 100
-            $servers = @($config.settings.agent.mcp.servers)
-            $localServer = @($servers | Where-Object { [string]$_.name -eq 'techtoolbox-local' }) | Select-Object -First 1
-            if ($null -ne $localServer) {
-              $localArgs = @($localServer.arguments)
-              if ($localArgs.Count -gt 0) {
-                $localArgs[0] = '%TT_ModuleRoot%\\AgentRuntime\\TechToolbox.LocalMcpAdapter\\TechToolbox.LocalMcpAdapter.dll'
-                $localServer.arguments = $localArgs
-                $config | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $configPath -Encoding utf8
-              }
-            }
-          }
+          $stageScript = Join-Path $ModulePath 'packaging\Stage-TechToolboxPsgallery.ps1'
+          $null = & $stageScript `
+            -ModuleRoot $ModulePath `
+            -DestinationStagePath $stagePath `
+            -ExclusionList $exclude `
+            -AgentPublishDirectory $AgentPublishDir `
+            -LocalMcpAdapterPublishDirectory $LocalMcpAdapterPublishDir
 
           $manifest = Join-Path $stagePath "TechToolbox.psd1"
 
