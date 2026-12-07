@@ -146,6 +146,7 @@
       "memoryPath": "%TT_LocalDataRoot%\\AI\\memory.json",
       "maxIterations": 50,
       "orchestratorRunDeadlineSeconds": 5400,
+      "startupTimeoutSeconds": 1800,
       "promptHistoryItems": 2,
       "retrieval": {
         "enabled": true,
