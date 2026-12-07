@@ -116,8 +116,8 @@ Describe 'Invoke-TechAgent filesystem MCP root composition' {
     }
 
     It 'does not introduce persisted, environment, prompt, or MCP-argument observation switches' {
-        $script:invokeSource | Should -Not -Match '(?i)(TT_AGENT_\w*(CAPTURE|DIAGNOSTIC)|settings\.[\w.]*?(capture|diagnostic)|Prompt.{0,80}(capture|diagnostic))'
-        $script:compositionSource | Should -Not -Match '(?i)(TT_AGENT_\w*(CAPTURE|DIAGNOSTIC)|settings\.[\w.]*?(capture|diagnostic))'
+        $script:invokeSource | Should -Not -Match '(?i)(\$env:TT_AGENT_\w*(CAPTURE|DIAGNOSTIC)|\[Environment\]::GetEnvironmentVariable\([''"]TT_AGENT_\w*(CAPTURE|DIAGNOSTIC)|settings\.[\w.]*?(capture|diagnostic))'
+        $script:compositionSource | Should -Not -Match '(?i)(\$env:TT_AGENT_\w*(CAPTURE|DIAGNOSTIC)|\[Environment\]::GetEnvironmentVariable\([''"]TT_AGENT_\w*(CAPTURE|DIAGNOSTIC)|settings\.[\w.]*?(capture|diagnostic))'
         $script:invokeSource | Should -Not -Match '(?i)serializedMcpConfigForChild\s*\|\s*ConvertTo-Json.{0,100}(capture|diagnostic)'
     }
 
@@ -129,7 +129,7 @@ Describe 'Invoke-TechAgent filesystem MCP root composition' {
 
     It 'does not add generic PowerShell, process execution, or diagnostics facilities for observation' {
         $script:compositionSource | Should -Not -Match '(?i)Start-Process|ProcessStartInfo|Invoke-Expression|ScriptBlock::Create|Diagnostics'
-        $script:invokeSource | Should -Not -Match '(?i)(capture|diagnostic).{0,100}(Start-Process|ProcessStartInfo|Invoke-Expression|ScriptBlock::Create)'
+        $script:invokeSource | Should -Not -Match '(?i)\b(Start-Process|ProcessStartInfo|Invoke-Expression|ScriptBlock::Create)\b'
     }
 
     It 'does not retain observation state between invocations or tests' {

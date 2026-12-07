@@ -95,7 +95,7 @@ Describe 'Invoke-TechAgent host-to-child destructive approval protocol' {
     It 'clears the private response source and reload fails closed to Read-Host' {
         $script:TTAgentDestructiveApprovalResponseSourceForTesting | Should -BeNullOrEmpty
         $source = Get-Content -LiteralPath $script:approvalHostPath -Raw
-        $source | Should -Match '(?m)^\$script:TTAgentDestructiveApprovalResponseSourceForTesting = \$null$'
+        $source | Should -Match '(?m)^\$script:TTAgentDestructiveApprovalResponseSourceForTesting = \$null\r?$'
         $script:TTAgentDestructiveApprovalResponseSourceForTesting = { 'must-be-reset-on-reload' }
         . $script:approvalHostPath
         $script:TTAgentDestructiveApprovalResponseSourceForTesting | Should -BeNullOrEmpty

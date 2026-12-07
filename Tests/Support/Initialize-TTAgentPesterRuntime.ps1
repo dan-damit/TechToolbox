@@ -24,8 +24,16 @@ function Initialize-TTAgentPesterRuntime {
     }
     $semanticAssemblyPath = [IO.Path]::GetFullPath($semanticAssemblyPath)
 
-    [void][Reflection.Assembly]::LoadFrom($semanticAssemblyPath)
-    $agentAssembly = [Reflection.Assembly]::LoadFrom($agentAssemblyPath)
+    foreach ($assemblyPath in @($semanticAssemblyPath, $agentAssemblyPath)) {
+        $fullAssemblyPath = [IO.Path]::GetFullPath($assemblyPath)
+        $loadedAssembly = [AppDomain]::CurrentDomain.GetAssemblies() |
+            Where-Object { $_.Location -and [IO.Path]::GetFullPath($_.Location) -ieq $fullAssemblyPath } |
+            Select-Object -First 1
+        if ($null -eq $loadedAssembly) { [void][Reflection.Assembly]::LoadFrom($fullAssemblyPath) }
+    }
+    $agentAssembly = [AppDomain]::CurrentDomain.GetAssemblies() |
+        Where-Object { $_.Location -and [IO.Path]::GetFullPath($_.Location) -ieq $agentAssemblyPath } |
+        Select-Object -First 1
 
     $requiredTypes = @(
         'TechToolbox.Agent.Configuration.AgentRetrievalConfiguration'

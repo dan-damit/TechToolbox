@@ -23,10 +23,10 @@ Describe 'Get-RemoteInstalledSoftware worker' {
         $items = Get-RemoteInstalledSoftwareCore
         $match = $items | Where-Object InstallLocation -EQ 'C:\Users\kschuettpelz\AppData\Local\Programs\ContosoApp'
 
-        @($match).Count | Should Be 1
-        $match.DisplayName | Should Be 'ContosoApp'
-        $match.Source | Should Be 'FileSystem'
-        $match.Scope | Should Be 'UserProfile(kschuettpelz)'
+        @($match).Count | Should -Be 1
+        $match.DisplayName | Should -Be 'ContosoApp'
+        $match.Source | Should -Be 'FileSystem'
+        $match.Scope | Should -Be 'UserProfile(kschuettpelz)'
     }
 }
 
@@ -70,9 +70,9 @@ Describe 'Get-RemoteInstalledSoftware exports' {
 
             $results = Get-RemoteInstalledSoftware -ComputerName 'PC1' -OutDir $outDir -Consolidated -Confirm:$false
 
-            @($results).Count | Should Be 1
-            (Test-Path -LiteralPath $outDir) | Should Be $true
-            @(Get-ChildItem -Path $outDir -Filter 'InstalledSoftware_AllHosts_*.csv').Count | Should Be 1
+            @($results).Count | Should -Be 1
+            (Test-Path -LiteralPath $outDir) | Should -Be $true
+            @(Get-ChildItem -Path $outDir -Filter 'InstalledSoftware_AllHosts_*.csv').Count | Should -Be 1
         }
     }
 }

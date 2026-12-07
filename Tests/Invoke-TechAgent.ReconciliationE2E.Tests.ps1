@@ -24,7 +24,11 @@ Describe 'Invoke-TechAgent synthetic snapshot reconciliation fixture' {
 
             foreach ($assembly in @($script:semanticAssembly, $script:agentAssembly)) {
                 if (!(Test-Path -LiteralPath $assembly -PathType Leaf)) { throw "Production assembly unavailable: $assembly" }
-                [void][Reflection.Assembly]::LoadFrom([IO.Path]::GetFullPath($assembly))
+                $fullAssemblyPath = [IO.Path]::GetFullPath($assembly)
+                $loadedAssembly = [AppDomain]::CurrentDomain.GetAssemblies() |
+                    Where-Object { $_.Location -and [IO.Path]::GetFullPath($_.Location) -ieq $fullAssemblyPath } |
+                    Select-Object -First 1
+                if ($null -eq $loadedAssembly) { [void][Reflection.Assembly]::LoadFrom($fullAssemblyPath) }
             }
 
             $retrieval = [TechToolbox.Agent.Configuration.AgentRetrievalConfiguration]::new()
@@ -105,7 +109,11 @@ Describe 'Invoke-TechAgent synthetic snapshot reconciliation fixture' {
 
             foreach ($assembly in @($script:semanticAssembly, $script:agentAssembly)) {
                 if (!(Test-Path -LiteralPath $assembly -PathType Leaf)) { throw "Production assembly unavailable: $assembly" }
-                [void][Reflection.Assembly]::LoadFrom([IO.Path]::GetFullPath($assembly))
+                $fullAssemblyPath = [IO.Path]::GetFullPath($assembly)
+                $loadedAssembly = [AppDomain]::CurrentDomain.GetAssemblies() |
+                    Where-Object { $_.Location -and [IO.Path]::GetFullPath($_.Location) -ieq $fullAssemblyPath } |
+                    Select-Object -First 1
+                if ($null -eq $loadedAssembly) { [void][Reflection.Assembly]::LoadFrom($fullAssemblyPath) }
             }
             $oldContent = 'Synthetic Scenario A predecessor snapshot with a canonical chunk identity.'
             $changedContent = 'Synthetic Scenario A changed approved snapshot with a distinct canonical chunk identity.'
@@ -258,7 +266,11 @@ Describe 'Invoke-TechAgent synthetic snapshot reconciliation fixture' {
             $endpoint = New-TTE2EDeterministicEmbeddingEndpoint
             foreach ($assembly in @($script:semanticAssembly, $script:agentAssembly)) {
                 if (!(Test-Path -LiteralPath $assembly -PathType Leaf)) { throw "Production assembly unavailable: $assembly" }
-                [void][Reflection.Assembly]::LoadFrom([IO.Path]::GetFullPath($assembly))
+                $fullAssemblyPath = [IO.Path]::GetFullPath($assembly)
+                $loadedAssembly = [AppDomain]::CurrentDomain.GetAssemblies() |
+                    Where-Object { $_.Location -and [IO.Path]::GetFullPath($_.Location) -ieq $fullAssemblyPath } |
+                    Select-Object -First 1
+                if ($null -eq $loadedAssembly) { [void][Reflection.Assembly]::LoadFrom($fullAssemblyPath) }
             }
 
             $sourcePath = Join-Path $sourceRoot 'scenario-a-worker.txt'
