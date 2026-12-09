@@ -472,45 +472,56 @@
             "requestTimeoutSeconds": 60
           },
           {
-            "name": "git",
+            "name": "git-root",
             "enabled": true,
             "transport": "Stdio",
             "command": "uvx",
-            "arguments": ["mcp-server-git"],
+            "arguments": [
+              "--from",
+              "mcp-server-git==2026.12.5",
+              "mcp-server-git",
+              "--repository",
+              "C:\\repos\\TechToolbox"
+            ],
             "authMode": "None",
-            "namespacePrefix": "git",
+            "namespacePrefix": "git_root",
             "allowedTools": [
-              "git_init",
-              "git_clone",
               "git_status",
-              "git_clean",
-              "git_add",
-              "git_commit",
               "git_diff",
               "git_diff_unstaged",
               "git_diff_staged",
               "git_log",
               "git_show",
               "git_blame",
-              "git_reflog",
-              "git_branch",
-              "git_checkout",
-              "git_merge",
-              "git_rebase",
-              "git_cherry_pick",
-              "git_remote",
-              "git_fetch",
-              "git_pull",
-              "git_push",
-              "git_tag",
-              "git_stash",
-              "git_reset",
-              "git_worktree",
-              "git_set_working_dir",
-              "git_clear_working_dir",
-              "git_wrapup_instructions"
+              "git_reflog"
             ],
-            "requestTimeoutSeconds": 60
+            "requestTimeoutSeconds": 180
+          },
+          {
+            "name": "git-agent",
+            "enabled": true,
+            "transport": "Stdio",
+            "command": "uvx",
+            "arguments": [
+              "--from",
+              "mcp-server-git==2026.12.5",
+              "mcp-server-git",
+              "--repository",
+              "C:\\repos\\TechToolbox\\src\\TechToolbox.Agent"
+            ],
+            "authMode": "None",
+            "namespacePrefix": "git_agent",
+            "allowedTools": [
+              "git_status",
+              "git_diff",
+              "git_diff_unstaged",
+              "git_diff_staged",
+              "git_log",
+              "git_show",
+              "git_blame",
+              "git_reflog"
+            ],
+            "requestTimeoutSeconds": 180
           }
         ]
       }
