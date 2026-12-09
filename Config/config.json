@@ -491,9 +491,7 @@
               "git_diff_unstaged",
               "git_diff_staged",
               "git_log",
-              "git_show",
-              "git_blame",
-              "git_reflog"
+              "git_show"
             ],
             "requestTimeoutSeconds": 180
           },
@@ -517,9 +515,7 @@
               "git_diff_unstaged",
               "git_diff_staged",
               "git_log",
-              "git_show",
-              "git_blame",
-              "git_reflog"
+              "git_show"
             ],
             "requestTimeoutSeconds": 180
           }
