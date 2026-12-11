@@ -22,6 +22,7 @@ ModelTraining/
 actions-runner/
 TestResults/
 Diagnostics/
+test-output/
 
 # TechShell packaging artifacts
 /src/TechShell/**/AppPackages/
