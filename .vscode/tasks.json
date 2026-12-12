@@ -204,7 +204,13 @@
 		{
 			"label": "test-agent-all",
 			"type": "shell",
-			"command": "dotnet test .\\src\\TechToolbox.Agent\\Tests\\TechToolbox.Agent.Tests.csproj -c Release",
+			"command": "dotnet test .\\src\\TechToolbox.Agent\\Tests\\TechToolbox.Agent.Tests.csproj -c Release --filter \"Category!=HeavyweightManual\"",
+			"isBackground": false
+		},
+		{
+			"label": "test-agent-manual-heavyweight-certification",
+			"type": "shell",
+			"command": "dotnet test .\\src\\TechToolbox.Agent\\Tests\\TechToolbox.Agent.Tests.csproj -c Release --filter \"Category=HeavyweightManual\"",
 			"isBackground": false
 		},
 		{
