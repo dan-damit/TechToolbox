@@ -232,6 +232,6 @@ For .NET restore/build operations, use the root solution file
 
 - Author: Dan Damit
 - License: MIT
-- Module version: 3.4.0
+- Module version: 3.5.0
 - PowerShell requirement: 7.4.0 or later (Core)
 - Repository: [GitHub](https://github.com/dan-damit/TechToolbox)
