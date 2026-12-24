@@ -2506,6 +2506,24 @@ finally {
 
             # Define the poll script that drives the internal terminal-state loop.
             $pollScript = {
+                if (Test-Path -LiteralPath $runtimeStatusPath -PathType Leaf) {
+                    try {
+                        $runtimeSnapshot = Get-Content -LiteralPath $runtimeStatusPath -Raw | ConvertFrom-Json -ErrorAction Stop
+                        if (
+                            $null -ne $runtimeSnapshot -and
+                            [int]$runtimeSnapshot.ProcessId -eq $agentProc.Id -and
+                            [string]$runtimeSnapshot.RunId -eq $runtimeRunId
+                        ) {
+                            $agentState['runtimePhase'] = [string]$runtimeSnapshot.Phase
+                            $agentState['runtimeOperation'] = [string]$runtimeSnapshot.CurrentOperation
+                            $agentState['runtimeLastProgressUtc'] = [string]$runtimeSnapshot.LastProgressUtc
+                        }
+                    }
+                    catch {
+                        # Runtime status is observational and must not affect process monitoring.
+                    }
+                }
+
                 while ($true) {
                     $advanced = $false
 
@@ -2719,7 +2737,7 @@ finally {
                     -TimeoutSeconds $waitTimeoutSeconds `
                     -PollSeconds 1 `
                     -TickMs 125 `
-                    -HeartbeatSeconds 0
+                    -HeartbeatSeconds $waitHeartbeatSeconds
                 $internalWaitSucceeded = $true
             }
             catch {
@@ -3247,7 +3265,7 @@ finally {
             if ([string]::IsNullOrWhiteSpace($markdownPostflightReason)) {
                 $markdownPostflightReason = if ([string]::IsNullOrWhiteSpace($runtimeTerminalCode)) { 'Agent runtime returned a terminal failure; task result is not achieved.' } else { "Agent runtime terminal code $runtimeTerminalCode; task result is not achieved." }
             }
-            if ($runtimeTerminalCode -in @('CANCELED', 'ORCHESTRATOR_DEADLINE_EXCEEDED', 'PROVIDER_TIMEOUT', 'PROVIDER_FAILURE', 'TOOL_TIMEOUT', 'FAILED') -or $message.StartsWith('Error:', [System.StringComparison]::OrdinalIgnoreCase) -or $message.StartsWith('LLM request repeatedly failed', [System.StringComparison]::OrdinalIgnoreCase)) {
+            if ($runtimeTerminalCode -in @('CANCELED', 'ORCHESTRATOR_DEADLINE_EXCEEDED', 'PROVIDER_TIMEOUT', 'PROVIDER_FAILURE', 'PROVIDER_EMPTY_CONTENT', 'TOOL_TIMEOUT', 'FAILED') -or $message.StartsWith('Error:', [System.StringComparison]::OrdinalIgnoreCase) -or $message.StartsWith('LLM request repeatedly failed', [System.StringComparison]::OrdinalIgnoreCase)) {
                 $markdownPostflightAchieved = $false
                 $markdownPostflightReason = 'Agent runtime returned a terminal failure; task result is not achieved.'
                 throw ("Tech agent failed: {0}" -f $message)
@@ -3424,8 +3442,8 @@ finally {
 # SIG # Begin signature block
 # MIImyAYJKoZIhvcNAQcCoIImuTCCJrUCAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCDUulq0606q3M72
-# Y6+/pw69iw2S8C2thzzrot25q7zWUKCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCDmV401BM078ZAa
+# V1GY2MwQOJu/ISptlT+RxN+Vd8s2X6CCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
 # 5+/bUOIIQBhaMA0GCSqGSIb3DQEBDAUAMGUxCzAJBgNVBAYTAlVTMRUwEwYDVQQK
 # EwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5jb20xJDAiBgNV
 # BAMTG0RpZ2lDZXJ0IEFzc3VyZWQgSUQgUm9vdCBDQTAeFw0yMjA4MDEwMDAwMDBa
@@ -3602,31 +3620,31 @@ finally {
 # RGF0YSBTeXN0ZW1zIFMuQS4xJDAiBgNVBAMTG0NlcnR1bSBDb2RlIFNpZ25pbmcg
 # MjAyMSBDQQIQaUxS13LZ+T2yWtALNyBsbTANBglghkgBZQMEAgEFAKCBhDAYBgor
 # BgEEAYI3AgEMMQowCKACgAChAoAAMBkGCSqGSIb3DQEJAzEMBgorBgEEAYI3AgEE
-# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCBr
-# ucBWqCTTFBZVENe7RTTWsuYuJgckn0xfQEHiSFpT7DANBgkqhkiG9w0BAQEFAASC
-# AYAUGuO/AzfmC9b/cexa88AQtOnKPsZ+lp7qOtFN4wJB0KUJGJfwdR3b2TDByfzl
-# kQMWBCgPQP8QeQ8TQXGgtAf3QFBqOMiuTvhFKTevRrL71haQlWG8l1P9pQLDv45D
-# /et5x6FdQJ102P3LRd13bXvHjXeWW2Oh7i3zB92R7zn/1nOxmFKFy/ttM3rU0DWF
-# rW2YTtuflfnYso1RQ0i1bRqgkDLoVH1VYWMkuaRXewHdGyURGMIUvpOwzOS/dWaU
-# PdNX73j9FF3ZWbHCh4RIcE/EGu3sXH4M8uCoaOwMakJ8v7nn3ZPUnJIc7O5OpxrR
-# SsG9B1tLlCyGpfmNmnzM0FEmF5D5s1VSrX37BaNxXfuM3nTX5W+xq/dgKJtqktjW
-# OyjwuHNFiGSj8ic5+kLaF6kBCSYirrw0SFQfE+h1BjgUMVUv7+DRCWmxK+3t0zIH
-# McVh0NDNnYa+Ui9Df5veLggPY+jxvSLBU8HranQFdTfXQD714FGJEsctmgp1OTZc
-# 5iChggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
+# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCC5
+# R+ySsNi6VMBVz71/OArCSy4I/VCLsNTWKLbBzWDtGTANBgkqhkiG9w0BAQEFAASC
+# AYA3idBsVN9qA/5+n1VjK/R+6fbZgLCmQ7Og0WL3R6rPPrntHfdOXdyBJb+UnYgZ
+# 9VERhdpjAbjDtb2Laxs6EGsjcWiagsHwPVSS/hhGgVDF2sgKqi/w61+39na6hVMW
+# pYYM+9Ec6pb8JYuO59QXTx0UeF/30lZv1DH2fcGYDn/3TUDtnpqOcaVhZev65sCh
+# iiNS3Jj5p/iEdr7UkyITrH2dc6wCpD/xc0q5dzGqWiegaDDHXjc+H1Y4U7pwwnSV
+# CKeht3uvzQ1p2oImV5xaMmTuLvt1V6PznEwx0QiN+edPSxxStbxzOs3ewAEIdV3F
+# pIhbL/t8TnuM2aTDQpQj5OHl37L5vPgHm9Un/ZV//RzuMRqShe7espE81+/EG702
+# ZnjdGpMsYnPwUeiCGnwqDQpnyWte1AMbU4r6FzugipFe2WiYaK8Us43/1L5PpKCf
+# cjWT8s62A4TI6ffpwVQX3fQeZNFPK6A9ELHHQMLXWjtxGN2OsPCFt7xK6XdUuxyZ
+# FduhggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
 # UzEXMBUGA1UEChMORGlnaUNlcnQsIEluYy4xQTA/BgNVBAMTOERpZ2lDZXJ0IFRy
 # dXN0ZWQgRzQgVGltZVN0YW1waW5nIFJTQTQwOTYgU0hBMjU2IDIwMjUgQ0ExAhAI
 # T9wzT35FTtvDD4/5khg1MA0GCWCGSAFlAwQCAQUAoGkwGAYJKoZIhvcNAQkDMQsG
-# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjI0MDAzNDM4WjAvBgkqhkiG
-# 9w0BCQQxIgQgifRzRq4kwsDTGD4Hjj3MSo0adVVfPtYRZGW1yB7LIm4wDQYJKoZI
-# hvcNAQEBBQAEggIAlc5tZ0I5b2Ha/2F53cW6LQWpn66/8oanMbo7/Wni4NvROyJ1
-# XSmBAD4ByUBXg42B/H2qdPrLlSWQbbLPt8OeiBuZlkElNPQ49madocd68krrL4ma
-# FMCtLOzBmpRcesx2LTgaoOTjZRoM3+Ivs4K9d5KczzZRPMuFOdUW5lJkK19IatCl
-# vez22XL9txmqtDK/pIXxGuBpFIBbSmTUH4rxsvXZhtJuC+SmCQXt06CaV0R6pGdj
-# 3bPljmTVA1dnqrdimt2jI21FmGQe8FWuEiIDzuD/FoemJWTjaVkWsXxrA5/Z6xaG
-# IOGtQbxHCKMuSycLmz3syEbJSv3V8ivcCiDZueJl3S+tGU1MfrphtuzqDIGP25Ie
-# XGsBcZ881U9k9LPtWyPELeMv29snw2wAh7MIbtW7IIglQHtfKmFs2EytQ8MVI0p7
-# C3p8TXaZcQzU6so7nVMpOIRa1X2bDNTwBi4VaCBc/AYFc3NnqVbKZGSsmZE6LsCE
-# UpHv0WevfmZgCtQ1hzMXJjpWX4oThIO1h0lZu3cSXrAJ9vhapmfoTkHJlejfCjMZ
-# MmKpg371g1iOYbcEhwEYhaxh+Do9k+chPutZYiUIvj9loaF5XciW7KvZOXq9hkcO
-# FeDqjZGkIEDEntZyyGxTj2/6b/IyKK5OEpsa6HfA46iiTaqd1rWXp+pXESc=
+# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjI0MDIxNzQ5WjAvBgkqhkiG
+# 9w0BCQQxIgQgrOkraOuE92OYde6ItDChj9S8Z74eWcNMYU1/7e000yEwDQYJKoZI
+# hvcNAQEBBQAEggIAEJGKF10/U/Wl7kg0P+V2F+gPf3WRtGy9yKowJPwkuA+yHFfm
+# WSqBB6uj/j5bDx7cLT1lqaadOpQ7tVG7dVyqZLf638lo04n1gX929Bmhvu5mUi9p
+# e15SQP1dzgr6vJKdKjOxfG7HXaPQ5AIbasYTBulCL35Z+1iOhvWdghQEFQXUt9Bt
+# n9zPKhMgTuH/Ic4lwFdKmmKi8TTklQkTBWMtw4+nXMP1MWq6d3hBCshGsQ6cgweK
+# nLKJ6f5wLMmA6eQhthR4kDK+C/uJ3pNnPePrCvbfgIuBqygGS48rxDHjPFmxccqT
+# JFnno8y4F8MNYX5l5B/+qYCHh3uIPea9iZ6t61dXyzHq5T1Xh5fcQ7xxNSxbs+ri
+# lfXl0zRqG0ffmp+2qwKQK0DJQvtqMkO900WHLbjPEw+7C3bBRPGDkRoJ8WdYMRcc
+# Bd2QCVpHzCSBv1+G9Vtn4qnlva/V2aFFz8Ht/vmqAdgSwFuEZAo0fgxQKZDMA3s4
+# mEqFD8cD8pxgKkU1SJ4+bDZRaiBMcxVZJ1da0OurBWkJLJKPlVr/Jo2MEpyclz0l
+# 4aFhUrHwdIC4vVzETV516trXYXILfxskE1MrTGCeqWID+mcgWroqWS5uDqtQCZRg
+# TjhqQR+uVi4OiFDb4jszwwNSwJWPtC6F6Ui4+UV/hOkTVg1WCG3VMpX2PUw=
 # SIG # End signature block
