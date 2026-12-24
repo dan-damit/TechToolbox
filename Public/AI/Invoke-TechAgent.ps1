@@ -2328,6 +2328,7 @@ finally {
 
                 $toolName = '(unknown)'
                 $argumentSummaryLines = [System.Collections.Generic.List[string]]::new()
+                $approvalActionSummary = $null
                 $payloadJson = $line.Substring($approvalRequestPrefix.Length)
                 $approvalCacheKey = if ([string]::IsNullOrWhiteSpace($payloadJson)) { $line } else { $payloadJson }
                 [TechToolbox.Agent.Core.DestructiveAuthorizationScope]$cachedApprovalDecision = [TechToolbox.Agent.Core.DestructiveAuthorizationScope]::None
@@ -2401,6 +2402,9 @@ finally {
                             if ($toolName.Length -gt 200) { $toolName = $toolName.Substring(0, 197) + '...' }
                         }
                     }
+                    if ($null -ne $approvalRequest -and $approvalRequest.PSObject.Properties['summary']) {
+                        $approvalActionSummary = $approvalRequest.summary
+                    }
                     if ($null -ne $approvalRequest -and $approvalRequest.PSObject.Properties['arguments']) {
                         $argumentDescriptors = [System.Collections.Generic.List[object]]::new()
                         $argumentsObject = $approvalRequest.arguments
@@ -2460,7 +2464,55 @@ finally {
                     Write-Host ''
                     Write-Host '=== Destructive Action Approval Required ===' -ForegroundColor Yellow
                     Write-Host ("Tool: {0}" -f $toolName) -ForegroundColor Cyan
-                    if ($argumentsParseFailed) {
+                    if ($null -ne $approvalActionSummary) {
+                        $summaryActionKind = [string]$approvalActionSummary.actionKind
+                        $summaryTarget = [string]$approvalActionSummary.target
+                        $summaryWorkingDirectory = [string]$approvalActionSummary.workingDirectory
+                        $summaryProgram = [string]$approvalActionSummary.program
+                        $summaryCommand = [string]$approvalActionSummary.command
+                        $summaryArguments = [string]$approvalActionSummary.arguments
+                        $summaryInput = [string]$approvalActionSummary.input
+                        $summaryCommandPreview = [string]$approvalActionSummary.commandPreview
+                        $summaryPayloadSize = [string]$approvalActionSummary.payloadSize
+                        $summaryArgumentCount = [int]$approvalActionSummary.argumentCount
+                        $summaryArgumentNames = @($approvalActionSummary.argumentNames)
+                        $summaryIndicators = @($approvalActionSummary.destructiveIndicators)
+
+                        if (-not [string]::IsNullOrWhiteSpace($summaryActionKind)) {
+                            Write-Host ("Action: {0}" -f $summaryActionKind) -ForegroundColor Cyan
+                        }
+                        if (-not [string]::IsNullOrWhiteSpace($summaryTarget)) {
+                            Write-Host ("Target: {0}" -f $summaryTarget) -ForegroundColor Gray
+                        }
+                        if (-not [string]::IsNullOrWhiteSpace($summaryWorkingDirectory)) {
+                            Write-Host ("Working directory: {0}" -f $summaryWorkingDirectory) -ForegroundColor Gray
+                        }
+                        if (-not [string]::IsNullOrWhiteSpace($summaryProgram)) {
+                            Write-Host ("Program: {0}" -f $summaryProgram) -ForegroundColor Gray
+                        }
+                        if (-not [string]::IsNullOrWhiteSpace($summaryCommand)) {
+                            Write-Host ("Command: {0}" -f $summaryCommand) -ForegroundColor Gray
+                        }
+                        if (-not [string]::IsNullOrWhiteSpace($summaryArguments)) {
+                            Write-Host ("Arguments: {0}" -f $summaryArguments) -ForegroundColor Gray
+                        }
+                        elseif ($summaryArgumentCount -eq 0) {
+                            Write-Host 'Arguments: none supplied in approval payload' -ForegroundColor DarkYellow
+                        }
+                        elseif ($summaryArgumentNames.Count -gt 0) {
+                            Write-Host ("Argument names: {0}" -f ([string]::Join(', ', $summaryArgumentNames))) -ForegroundColor Gray
+                        }
+                        if (-not [string]::IsNullOrWhiteSpace($summaryInput)) {
+                            Write-Host ("Input: {0}" -f $summaryInput) -ForegroundColor Gray
+                        }
+                        if (-not [string]::IsNullOrWhiteSpace($summaryCommandPreview)) {
+                            Write-Host ("Preview: {0}" -f $summaryCommandPreview) -ForegroundColor White
+                        }
+                        if ($summaryIndicators.Count -gt 0) {
+                            Write-Host ("Destructive indicators: {0}" -f ([string]::Join(', ', $summaryIndicators))) -ForegroundColor DarkYellow
+                        }
+                    }
+                    elseif ($argumentsParseFailed) {
                         Write-Host 'Arguments: [parse failure; sanitized summary only]' -ForegroundColor DarkYellow
                     }
                     elseif ($argumentSummaryLines.Count -eq 0) {
@@ -3442,8 +3494,8 @@ finally {
 # SIG # Begin signature block
 # MIImyAYJKoZIhvcNAQcCoIImuTCCJrUCAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCDmV401BM078ZAa
-# V1GY2MwQOJu/ISptlT+RxN+Vd8s2X6CCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCBsdljUgjsevquF
+# ZbQoB47WH+dVKHPFCjPVXoApsuuOLaCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
 # 5+/bUOIIQBhaMA0GCSqGSIb3DQEBDAUAMGUxCzAJBgNVBAYTAlVTMRUwEwYDVQQK
 # EwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5jb20xJDAiBgNV
 # BAMTG0RpZ2lDZXJ0IEFzc3VyZWQgSUQgUm9vdCBDQTAeFw0yMjA4MDEwMDAwMDBa
@@ -3620,31 +3672,31 @@ finally {
 # RGF0YSBTeXN0ZW1zIFMuQS4xJDAiBgNVBAMTG0NlcnR1bSBDb2RlIFNpZ25pbmcg
 # MjAyMSBDQQIQaUxS13LZ+T2yWtALNyBsbTANBglghkgBZQMEAgEFAKCBhDAYBgor
 # BgEEAYI3AgEMMQowCKACgAChAoAAMBkGCSqGSIb3DQEJAzEMBgorBgEEAYI3AgEE
-# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCC5
-# R+ySsNi6VMBVz71/OArCSy4I/VCLsNTWKLbBzWDtGTANBgkqhkiG9w0BAQEFAASC
-# AYA3idBsVN9qA/5+n1VjK/R+6fbZgLCmQ7Og0WL3R6rPPrntHfdOXdyBJb+UnYgZ
-# 9VERhdpjAbjDtb2Laxs6EGsjcWiagsHwPVSS/hhGgVDF2sgKqi/w61+39na6hVMW
-# pYYM+9Ec6pb8JYuO59QXTx0UeF/30lZv1DH2fcGYDn/3TUDtnpqOcaVhZev65sCh
-# iiNS3Jj5p/iEdr7UkyITrH2dc6wCpD/xc0q5dzGqWiegaDDHXjc+H1Y4U7pwwnSV
-# CKeht3uvzQ1p2oImV5xaMmTuLvt1V6PznEwx0QiN+edPSxxStbxzOs3ewAEIdV3F
-# pIhbL/t8TnuM2aTDQpQj5OHl37L5vPgHm9Un/ZV//RzuMRqShe7espE81+/EG702
-# ZnjdGpMsYnPwUeiCGnwqDQpnyWte1AMbU4r6FzugipFe2WiYaK8Us43/1L5PpKCf
-# cjWT8s62A4TI6ffpwVQX3fQeZNFPK6A9ELHHQMLXWjtxGN2OsPCFt7xK6XdUuxyZ
-# FduhggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
+# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCBD
+# qCrlJWNZQsKQ0tixsihCH+LALhB67XyXhkxsA9QuxjANBgkqhkiG9w0BAQEFAASC
+# AYCvpQCl1K792Cgo8k73Sb2wYjeR9ORJdkqaWe3mcS3/ZiVsZp5GBQpusOmytbkG
+# AxhZLsihwDm83NfqSvijWyLAuqYv27ELZ3fGkYN6bkSf93kk8X59gALpMatZCmv8
+# Ode8A2slIN9gDo6D2ntASvYouq3h1VTTceIFEONGb7b6uya0uJh7b7KdQ83JMCN2
+# 83nJWZL5iRRX6DvY6gYOdVajo0H2r4qbQphxVsrtjEc79MGQBrreqywYBUnygJMO
+# 0m7ZmXdL7+hr4ghkDF+j9PPwZU5zPU+NeYfogt93LJk5+QBf/abRc2lwQHZXpH0V
+# t0FxJct6vLGrxR+s1W9wDbJe+WrXjzbrPNjgjW8cnY01PpDlnVF+yAGh80DpxjYk
+# 8vYwLufP0eL0QfsvK+MrFoEQIG11t9x3O2/6TA7UMKN47tUWwx2rIer3YV7ss0QB
+# Rxx9CeWbD0I6XZDXIHFUARZ37rdkg3XEpTbbBqoeemGxLNoslb9JWXMen1lE9Hu0
+# dAuhggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
 # UzEXMBUGA1UEChMORGlnaUNlcnQsIEluYy4xQTA/BgNVBAMTOERpZ2lDZXJ0IFRy
 # dXN0ZWQgRzQgVGltZVN0YW1waW5nIFJTQTQwOTYgU0hBMjU2IDIwMjUgQ0ExAhAI
 # T9wzT35FTtvDD4/5khg1MA0GCWCGSAFlAwQCAQUAoGkwGAYJKoZIhvcNAQkDMQsG
-# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjI0MDIxNzQ5WjAvBgkqhkiG
-# 9w0BCQQxIgQgrOkraOuE92OYde6ItDChj9S8Z74eWcNMYU1/7e000yEwDQYJKoZI
-# hvcNAQEBBQAEggIAEJGKF10/U/Wl7kg0P+V2F+gPf3WRtGy9yKowJPwkuA+yHFfm
-# WSqBB6uj/j5bDx7cLT1lqaadOpQ7tVG7dVyqZLf638lo04n1gX929Bmhvu5mUi9p
-# e15SQP1dzgr6vJKdKjOxfG7HXaPQ5AIbasYTBulCL35Z+1iOhvWdghQEFQXUt9Bt
-# n9zPKhMgTuH/Ic4lwFdKmmKi8TTklQkTBWMtw4+nXMP1MWq6d3hBCshGsQ6cgweK
-# nLKJ6f5wLMmA6eQhthR4kDK+C/uJ3pNnPePrCvbfgIuBqygGS48rxDHjPFmxccqT
-# JFnno8y4F8MNYX5l5B/+qYCHh3uIPea9iZ6t61dXyzHq5T1Xh5fcQ7xxNSxbs+ri
-# lfXl0zRqG0ffmp+2qwKQK0DJQvtqMkO900WHLbjPEw+7C3bBRPGDkRoJ8WdYMRcc
-# Bd2QCVpHzCSBv1+G9Vtn4qnlva/V2aFFz8Ht/vmqAdgSwFuEZAo0fgxQKZDMA3s4
-# mEqFD8cD8pxgKkU1SJ4+bDZRaiBMcxVZJ1da0OurBWkJLJKPlVr/Jo2MEpyclz0l
-# 4aFhUrHwdIC4vVzETV516trXYXILfxskE1MrTGCeqWID+mcgWroqWS5uDqtQCZRg
-# TjhqQR+uVi4OiFDb4jszwwNSwJWPtC6F6Ui4+UV/hOkTVg1WCG3VMpX2PUw=
+# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjI0MTkzOTM3WjAvBgkqhkiG
+# 9w0BCQQxIgQg+Epy9FXqLEcWKxIXqgHU9lFtESuc+fPX++VKBACPPscwDQYJKoZI
+# hvcNAQEBBQAEggIAsQH15jEemlwddMzJtYh06pRcd8DjT+JNEcXegEs8KlFQHDg5
+# FhxDARBbANQwDIuTnpj8SqZTTKXM9IE0PQ0b4+YAtOF+HgDyWK5KVTFBWN3JkHXx
+# dbow9yni4sgKrlq0tZnQCSCTAHoSCY/4XKwzH9tCxey57qhyUVUfiacFFDVpM6Zy
+# Er/6nJZsqMQv/VyidZKB6Sn+aKMLypUA43xQn9eYfEDXMNlJMNB8JRKxbY5QmKYZ
+# 9NvQuvv6Djqj1qvfFbnSu88l++XhAtpU6QXPF+budD5nkdPQPpj+6x6YvbkF8EOV
+# wuc3v2q25qORILowcD4HP8dS6MkhKehPxRp2P/UaQoJF1t+7n3b3J17ks1aVXxl0
+# 1oPYwHCD2V8jYEgGwtP8YEYqIOAFeLf0sZ4rpSXvKe+yGJAUTZWa7dqiFuqGxU5p
+# 2DWmysi6bg6s5aboS7TR7WBd/BfQsSU/LgXP++aGpa6058XblSOVIC4kRusm3iUm
+# JP7TeFjDWC04e/+AJmu1FOrqEuzOgzoJfPZZxAE9QrxI+nuE3RpAR+Oj4xmkV7tu
+# s8jqqh2tdcsyAD9uC7KWefN6iSUhU3D44Jikf47Cyji1e25yMU9fpUZSS+Bssr8H
+# V2rm9gqgXELIeCqY9QvRhsoFN22VjafxmJe3f73q42jg4XgvXeiQeFe9s78=
 # SIG # End signature block
