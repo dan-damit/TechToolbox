@@ -71,6 +71,51 @@ function Normalize-ReleaseTag {
     return $trimmed
 }
 
+function Clear-DirectoryWithRetry {
+    param(
+        [Parameter(Mandatory)]
+        [string]$Path,
+        [Parameter(Mandatory)]
+        [string]$Context,
+        [int]$Attempts = 3,
+        [int]$DelayMilliseconds = 250
+    )
+
+    if (-not (Test-Path -LiteralPath $Path)) {
+        return $true
+    }
+
+    $remaining = $true
+    $errorMessages = @()
+
+    for ($attempt = 1; $attempt -le $Attempts; $attempt++) {
+        $removeErrors = @()
+        Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction SilentlyContinue -ErrorVariable +removeErrors
+        $remaining = Test-Path -LiteralPath $Path
+        if (-not $remaining) {
+            return $true
+        }
+
+        if ($removeErrors.Count -gt 0) {
+            $errorMessages += $removeErrors | ForEach-Object { $_.Exception.Message }
+        }
+
+        if ($attempt -lt $Attempts) {
+            Start-Sleep -Milliseconds $DelayMilliseconds
+        }
+    }
+
+    $details = if ($errorMessages.Count -gt 0) {
+        (($errorMessages | Select-Object -Unique) -join ' | ')
+    }
+    else {
+        'No error details were returned by Remove-Item.'
+    }
+
+    Write-Warning "Could not fully clear $Context directory '$Path'. Continuing with publish; locked files may be overwritten only partially. Details: $details"
+    return $false
+}
+
 function Resolve-DotNetInvocation {
     $sdkScopedPattern = '[\\/]sdk[\\/][^\\/]+[\\/]dotnet(?:\.exe)?$'
     $dotnetHost = $null
@@ -552,9 +597,7 @@ else {
         }
 
         if ($project.Publish) {
-            if (Test-Path -LiteralPath $project.PublishDir) {
-                Remove-Item -LiteralPath $project.PublishDir -Recurse -Force
-            }
+            [void](Clear-DirectoryWithRetry -Path $project.PublishDir -Context "$($project.Name) publish")
 
             $publishArgs = @('publish', $project.ProjectPath, '-c', 'Release', '-o', $project.PublishDir)
 
@@ -709,8 +752,8 @@ $result
 # SIG # Begin signature block
 # MIImyAYJKoZIhvcNAQcCoIImuTCCJrUCAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCB4+jQtDIz3qb1r
-# lU1jU7CvCP7m5wPXokDQewmBzGT60KCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCB+4uXrGfVBVd8b
+# qyG93NfaNvcAnNhjUHusMJupp4ngeKCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
 # 5+/bUOIIQBhaMA0GCSqGSIb3DQEBDAUAMGUxCzAJBgNVBAYTAlVTMRUwEwYDVQQK
 # EwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5jb20xJDAiBgNV
 # BAMTG0RpZ2lDZXJ0IEFzc3VyZWQgSUQgUm9vdCBDQTAeFw0yMjA4MDEwMDAwMDBa
@@ -887,31 +930,31 @@ $result
 # RGF0YSBTeXN0ZW1zIFMuQS4xJDAiBgNVBAMTG0NlcnR1bSBDb2RlIFNpZ25pbmcg
 # MjAyMSBDQQIQaUxS13LZ+T2yWtALNyBsbTANBglghkgBZQMEAgEFAKCBhDAYBgor
 # BgEEAYI3AgEMMQowCKACgAChAoAAMBkGCSqGSIb3DQEJAzEMBgorBgEEAYI3AgEE
-# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCBT
-# DE+0XBM+Ekpa9gMxxz8V/BFwmgO4SQrgQCPP3JdQrTANBgkqhkiG9w0BAQEFAASC
-# AYBeFyTCqrETXLbJwJmwp6NKEMI6FoGb5PgEyKZxQqt6Mar416Qz3isQ9kX0bjuD
-# 3DB760X8/fZZm7IglC27OtnXKjH4CJ/as4v5DsoOzxXAccHyLz6HFIP1qlftHim6
-# d0DmJFL8Iv/iwnHsAgXHQ5RXVXyeaAmuggV+i0RVYTH86NBYUN3r3v5k/IBuu81/
-# hFI1+vVJ8gygEg66tQFk1s9yEkhbcaJfG0TrQx4cutJ0KJL+ibqow6ZCX8aVWUly
-# K23vtbge24Tk7wCpdX94okgM4bJTcXF8JEL0DQqLfmxxSzdg/WwYZsWzNdMCka72
-# V7lT9vgsUw2MEJyVJD+v1GRyMsBrszV5pv0bg2+cL4EOY/He7Al5/mEJJToKaz47
-# uULp0K4aKwzCkT4zon4MS/zBnPlz6kSxh5UCIDREUBPiuBkrgT+9AT9wY0tx6Qo5
-# ockOiHEwebiilovy16Fen9LBIEhf9qdiRrMndFJhPyzCQ+QTD5pCaybyqATDBKSE
-# ypihggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
+# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCAr
+# zoWxGsVGud0wNURqaVA1SRJFo6hQEx+TTl789vCpMjANBgkqhkiG9w0BAQEFAASC
+# AYDQhSRkTRQ/5aojC8io2NkikO7Vb9v6XHo5FoqR9La4y+NHO3+OjyTIY+MJpeBt
+# 6x02BTxldjzhSQTVY1SBiMQsIf+N84c//+LKS8gPvQUl+W3UAqV64dWElSwau69l
+# eewtXl3k27Re7z8i4azFmeXInLtKyAmR6PUeeOGytr9X6Nh6+KdktXdrjfIM0D27
+# QLYZI0jPaNtQmYurPp5NeNszCIhyW2YniYwwYotX1N4qtakaB18sXRUS3P2CbMFb
+# jrq6Pctm12LU2WVeMKHJ1itPVYf4THKgWX2wjrXAq5fdKlx+QJgYYQpKaEEAY9rZ
+# QEmv43HnIy9QTBaCZstHQGfJFDq9btLE5krYx0SnlgbrjMQCXQEwlPfRZI6fstQm
+# ka+r9tnWHR971wbMNVh4r37h8Xpji/bp5G+iBmQCcEINslpLub002wstag86uw00
+# 1uyoiS97Wt75TngazOm8ubmmlEMDM03+ae5wBQsOlxKg0QD7Zqb8gcPWTYcjBllX
+# C/OhggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
 # UzEXMBUGA1UEChMORGlnaUNlcnQsIEluYy4xQTA/BgNVBAMTOERpZ2lDZXJ0IFRy
 # dXN0ZWQgRzQgVGltZVN0YW1waW5nIFJTQTQwOTYgU0hBMjU2IDIwMjUgQ0ExAhAI
 # T9wzT35FTtvDD4/5khg1MA0GCWCGSAFlAwQCAQUAoGkwGAYJKoZIhvcNAQkDMQsG
-# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjAzMDQyMDA3WjAvBgkqhkiG
-# 9w0BCQQxIgQgcacsigClR7iwf0A4dDlRV6PDX277BoN7/YUJ7taKcZUwDQYJKoZI
-# hvcNAQEBBQAEggIAg3mz5vHT3NE9mThdyK19mcZ9OkPCYYUgYoq1fpictoigtIU1
-# Tryl5jiH5PdPb1gWMgQ4DnJOFxmi5lJwYXdByKmN90eQWvYY2bZXwpokh/yxzCuE
-# 4Tt0Nqk89aaKmNwbcMVT12QGBw0lumnSe9nTeDUHrRa3jTQT78fZ7FnyheaLBjCt
-# 0gJZwU2XfLZxbw65iSKOxoH4iiMOquwDt1NJ/0Ra/z1k0hFVO9kAUa6vyeJe7m3Y
-# S3HDstPq+YylA0aIPAVSnARjcL4fLpVHtSALEUhDoHKk0A5su0V7UtsiNeC6n0oJ
-# bZU6URwIs5LqOwwBAXChJgeR7MckoN8LD49gNQNoxHqexfWIs09lWODynTYL5bUF
-# ooewSaieJRN/19d37628pb3WNdxEL++Fw6r5ANDzGJ+Zu66ilBxyAnnl/bQ/PjkM
-# +DlNYZO7zWko9v5ikeBozDrjKY5VnA4TM71OvYmKz2nLgvzWFXU92xUgho9Zypxj
-# kCkTXxpMLyM0VHQYurbdn5/OLkrFyey9PptTV19mFioDtXgH8Nl1tBtKCqgNU+xs
-# 19GHucgaEsXZo7OLWq5pNurFjr3tPcfx2tGpjXWevJooTLZEARmiZjkwxN5/CoTK
-# mKZLtD7EtSlS60e3oyAWe8VkYb8ETH9nv0+ueGVYEIV+fRjWjYAP9apt3nc=
+# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjI0MDAzNDMyWjAvBgkqhkiG
+# 9w0BCQQxIgQgnPT/HcVUS2S4Qre61SLNP8uhceM8+KKdk5dl+zoukNMwDQYJKoZI
+# hvcNAQEBBQAEggIAcB+F/fOYbjEk7ya3yQzwWuNeg2RahnSIoEpdae9Awman/iOF
+# fKQCOmFwbDIrQOGzCHfLVvJ0L/d6Q4SV7xeq+q/S8oYabsQqNmADyxiF68ehTvPk
+# leoBqf2Da9cDXCCIFeuJ7yeLPGiOueG9NDc2bg4n5hvCWnSokSQnbX09gbRaUjFa
+# 3wTHj1T8osOcD67oedDlDtJarQzyOehi8HvwVnLCIb347OnKk4SeHiv5M5C1bNb8
+# FVjwbmEdP7nvOm879VcFYPugG3F2QirxnSgd8zjUwH+WOkT+wa3DnHbXSL6Yck8v
+# PG03uYNgNYs/W9jMY7kYVG9GXg1i5zSLhQqyGFwOLZTNkusdd+TWLbv0ikX6H3jf
+# bwmucfuF37kXaX2HR57m8K2Vnd0z/bovSdsS6LLOFar8tM6ptB2hEtjQvMYCtYBA
+# ClqLRJ+XGk2XZjW25FT77gH5zuolBzLDlaPa7kY0BQMAmU71b0xaR6XLvnnYMbG8
+# 8tc3XGPaG68aV0a13KjkrUp61uDrwxuKKW0hGMlYqDIvfcSEWeppnNDl4/s2MLJq
+# 2kGxsx7Hu1Cwp5UX9s8HIu6Dqz+Tl7oN8bYSN8VfVV6sPHWYT3QlqXWrKiVTDZbJ
+# 6hqsoRO8HRMl+5bUtupUAecI1zYxWGkgzlod0gxgnwPx0b76c7qQ1ZhRXFQ=
 # SIG # End signature block

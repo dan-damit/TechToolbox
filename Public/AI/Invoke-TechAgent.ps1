@@ -176,6 +176,10 @@ function Invoke-TechAgent {
     .PARAMETER EnableTerminalHandoffPreview
         Opts this invocation into fixed-path, verification-only Preview authorization verification. Does not provision trust or issue authorization.
 
+    .PARAMETER EnableReadOnlyCertification
+        Trusted-host opt-in for Phase 1 ReadOnly certification. This mode exclusively exposes
+        unavailable certification placeholders and cannot start ordinary MCP or execution providers.
+
     .EXAMPLE
         Invoke-TechAgent "Run system diagnostics and summarize findings."
 
@@ -330,6 +334,9 @@ function Invoke-TechAgent {
         [switch]$EnableTerminalHandoffPreview,
 
         [Parameter()]
+        [switch]$EnableReadOnlyCertification,
+
+        [Parameter()]
         [string[]]$WriteDirectory,
 
         [Parameter()]
@@ -339,6 +346,12 @@ function Invoke-TechAgent {
         [ValidateNotNullOrEmpty()]
         [string]$ToolCredentialVariableName = 'dac'
     )
+
+    if ($EnableReadOnlyCertification.IsPresent -and $EnableTerminalHandoffPreview.IsPresent) {
+        throw [System.ArgumentException]::new(
+            'READONLY_CERTIFICATION_HOST_SELECTOR_CONFLICT: EnableReadOnlyCertification and EnableTerminalHandoffPreview cannot be selected together.'
+        )
+    }
 
     # Initialize the TechToolbox runtime and load agent configuration
     Initialize-TechToolboxRuntime
@@ -742,6 +755,7 @@ Hard requirement:
         }
         catch {
             try {
+                Import-TTAgentSqliteNativeDependency -AgentAssemblyPath $agentAssemblyPath
                 [void][System.Reflection.Assembly]::LoadFrom($agentAssemblyPath)
                 $null = [TechToolbox.Agent.Core.DestructiveAuthorizationScope]
                 $destructiveAuthorizationScopeTypeLoaded = $true
@@ -1521,6 +1535,7 @@ Hard requirement:
             MaxIterations                  = $resolvedMaxIterations
             PromptHistoryItems             = $resolvedPromptHistoryItems
             EnableTerminalHandoffPreview   = [bool]$EnableTerminalHandoffPreview.IsPresent
+            EnableReadOnlyCertification    = [bool]$EnableReadOnlyCertification.IsPresent
             MemoryPath                     = $memoryPath
             AutoRetryOnRecursion           = $autoRetryOnIterationLimit
             ReturnMetadata                 = $true
@@ -1819,28 +1834,43 @@ $cancelHandler = [System.ConsoleCancelEventHandler]{ param($sender, $eventArgs) 
 [System.Console]::add_CancelKeyPress($cancelHandler)
 $previewComposition = $null
 try {
-    if ([bool]$request.EnableTerminalHandoffPreview) {
-        try {
-            $trustHostType = $loadedAgentAssembly.GetType('TechToolbox.Agent.Retrieval.TerminalHandoffTrustHost', $true)
-            $composeMethod = $trustHostType.GetMethod('CreateCurrentUserPreviewVerification', [System.Reflection.BindingFlags]::Public -bor [System.Reflection.BindingFlags]::Static)
-            if ($null -eq $composeMethod) { throw 'Verifier composition unavailable.' }
-            $previewComposition = $composeMethod.Invoke($null, @())
-        }
-        catch {
-            [Console]::Error.WriteLine('WARNING: Terminal-handoff Preview verification is unavailable; continuing without Preview capability.')
-            $previewComposition = $null
-        }
-    }
-
-    if ($null -ne $previewComposition) {
-        try {
-            $previewCapabilities = $previewComposition.Capabilities
-            $result = [TechToolbox.Agent.Core.AgentCore]::RunAgentAsync($config, [string]$request.Prompt, $runCancellation.Token, $previewCapabilities).GetAwaiter().GetResult()
-        }
-        finally { $previewComposition.Dispose() }
+    if ([bool]$request.EnableReadOnlyCertification) {
+        $certCapabilityType = $loadedAgentAssembly.GetType('TechToolbox.Agent.Certification.ReadOnlyCertificationHostCapabilities', $true)
+        $certCapability = [Activator]::CreateInstance(
+            $certCapabilityType,
+            [object[]]@($config.AllowedPathRoots, 'CallerSupplied.Invoke-TechAgent.NoAuthenticatedHostIdentity', $null)
+        )
+        $result = [TechToolbox.Agent.Core.AgentCore]::RunAgentAsync(
+            $config,
+            [string]$request.Prompt,
+            $runCancellation.Token,
+            $certCapability
+        ).GetAwaiter().GetResult()
     }
     else {
-        $result = [TechToolbox.Agent.Core.AgentCore]::RunAgentAsync($config, [string]$request.Prompt, $runCancellation.Token).GetAwaiter().GetResult()
+        if ([bool]$request.EnableTerminalHandoffPreview) {
+            try {
+                $trustHostType = $loadedAgentAssembly.GetType('TechToolbox.Agent.Retrieval.TerminalHandoffTrustHost', $true)
+                $composeMethod = $trustHostType.GetMethod('CreateCurrentUserPreviewVerification', [System.Reflection.BindingFlags]::Public -bor [System.Reflection.BindingFlags]::Static)
+                if ($null -eq $composeMethod) { throw 'Verifier composition unavailable.' }
+                $previewComposition = $composeMethod.Invoke($null, @())
+            }
+            catch {
+                [Console]::Error.WriteLine('WARNING: Terminal-handoff Preview verification is unavailable; continuing without Preview capability.')
+                $previewComposition = $null
+            }
+        }
+
+        if ($null -ne $previewComposition) {
+            try {
+                $previewCapabilities = $previewComposition.Capabilities
+                $result = [TechToolbox.Agent.Core.AgentCore]::RunAgentAsync($config, [string]$request.Prompt, $runCancellation.Token, $previewCapabilities).GetAwaiter().GetResult()
+            }
+            finally { $previewComposition.Dispose() }
+        }
+        else {
+            $result = [TechToolbox.Agent.Core.AgentCore]::RunAgentAsync($config, [string]$request.Prompt, $runCancellation.Token).GetAwaiter().GetResult()
+        }
     }
     [Console]::Write($result)
 }
@@ -3394,8 +3424,8 @@ finally {
 # SIG # Begin signature block
 # MIImyAYJKoZIhvcNAQcCoIImuTCCJrUCAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCA+qADWanhRcOeH
-# 6GgOJO2EkAzWUaWB6FT/GuxEjgay3qCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCDUulq0606q3M72
+# Y6+/pw69iw2S8C2thzzrot25q7zWUKCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
 # 5+/bUOIIQBhaMA0GCSqGSIb3DQEBDAUAMGUxCzAJBgNVBAYTAlVTMRUwEwYDVQQK
 # EwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5jb20xJDAiBgNV
 # BAMTG0RpZ2lDZXJ0IEFzc3VyZWQgSUQgUm9vdCBDQTAeFw0yMjA4MDEwMDAwMDBa
@@ -3572,31 +3602,31 @@ finally {
 # RGF0YSBTeXN0ZW1zIFMuQS4xJDAiBgNVBAMTG0NlcnR1bSBDb2RlIFNpZ25pbmcg
 # MjAyMSBDQQIQaUxS13LZ+T2yWtALNyBsbTANBglghkgBZQMEAgEFAKCBhDAYBgor
 # BgEEAYI3AgEMMQowCKACgAChAoAAMBkGCSqGSIb3DQEJAzEMBgorBgEEAYI3AgEE
-# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCCt
-# 6tIQJuym44pGDfu8qWktSMbAqOOsmOgjViofLJAOuTANBgkqhkiG9w0BAQEFAASC
-# AYBQP29U4XUjRswKv/m+3NR7x4nXcRE/nIyeMid3ZeabErq6iwc8Klyr0xE0GRFb
-# AoT6E86bJdKcBXbAEfFD17lD/k+okeWBPXcmg97fDF20qxIHgOFjR6ji1ZPQ14dH
-# 16JqeWVdl6Isheo74Hh4V97mjrG+FeUJIZ17vpTI7Lnrm+TLr1pL2S0gKkRyIGnC
-# x9DUZMSTJUdzZL6mkPUvOMiPCbkvjwaycgtR1aFSGc6bOCw+bF+gXQR9Y+U4GtN3
-# aBVvC/qbpRr1VQ2JJNChnSiY5Az/zW0Ztiuloa048SmNg9EYBiUE6dOYd5BgRGJF
-# B8hzl384mp724S1aXAuKCZ1qLSIy3kMMol0nWNe/J8MzC3Cgn98vBMYOp4A9m2hV
-# 5ORYoi6LtdLWG96ta0VoVakKfEZKiQTlRW/EGdFKGZFrjAfrIz+mBXpmSFJ8JWKl
-# qSIxdQBj/gsm80kbchF0A4Pw/V7lv5cSrMZASJvJXL2Vibd+ZgBUwckcQfub4jeh
-# T+ehggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
+# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCBr
+# ucBWqCTTFBZVENe7RTTWsuYuJgckn0xfQEHiSFpT7DANBgkqhkiG9w0BAQEFAASC
+# AYAUGuO/AzfmC9b/cexa88AQtOnKPsZ+lp7qOtFN4wJB0KUJGJfwdR3b2TDByfzl
+# kQMWBCgPQP8QeQ8TQXGgtAf3QFBqOMiuTvhFKTevRrL71haQlWG8l1P9pQLDv45D
+# /et5x6FdQJ102P3LRd13bXvHjXeWW2Oh7i3zB92R7zn/1nOxmFKFy/ttM3rU0DWF
+# rW2YTtuflfnYso1RQ0i1bRqgkDLoVH1VYWMkuaRXewHdGyURGMIUvpOwzOS/dWaU
+# PdNX73j9FF3ZWbHCh4RIcE/EGu3sXH4M8uCoaOwMakJ8v7nn3ZPUnJIc7O5OpxrR
+# SsG9B1tLlCyGpfmNmnzM0FEmF5D5s1VSrX37BaNxXfuM3nTX5W+xq/dgKJtqktjW
+# OyjwuHNFiGSj8ic5+kLaF6kBCSYirrw0SFQfE+h1BjgUMVUv7+DRCWmxK+3t0zIH
+# McVh0NDNnYa+Ui9Df5veLggPY+jxvSLBU8HranQFdTfXQD714FGJEsctmgp1OTZc
+# 5iChggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
 # UzEXMBUGA1UEChMORGlnaUNlcnQsIEluYy4xQTA/BgNVBAMTOERpZ2lDZXJ0IFRy
 # dXN0ZWQgRzQgVGltZVN0YW1waW5nIFJTQTQwOTYgU0hBMjU2IDIwMjUgQ0ExAhAI
 # T9wzT35FTtvDD4/5khg1MA0GCWCGSAFlAwQCAQUAoGkwGAYJKoZIhvcNAQkDMQsG
-# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjA3MDUwMDM0WjAvBgkqhkiG
-# 9w0BCQQxIgQgmHT/DjVzBJKY4KT4NxJEv07A+XF3YDu8zs/DDtWCCjIwDQYJKoZI
-# hvcNAQEBBQAEggIANwN9cfs4+hgZMc3/Ig5+HGRbakGWvmnnQuwu/q1j27aUzIsC
-# VZweObI1UjfvckAmTm/fAGoNnnc/iwYg+XhbqZSy2vS+QOi8r2pRnJhEyaew09Kf
-# pShmBfi1Gvc0Md+gRP2+Gtkf2yCvMfvEXhg0I3QCNOKYwBY19jSEEpXRIh9SRJJ/
-# JMxrC7nJJV+/gjyl9XnYAmbesr7XXF2gl0rqSzqcjK/azDxCF21oZEJqna/s5847
-# X4z6K+a09APLizW4jFT7c8lf/hfeip3VFBS07qddKoGZIH2suKUh3lgxl7ksVT/Z
-# dozMae3v+NPRuzzC5hGXkDGlWRPqhRS9oDpALGOL6962M/NyGiB52a2o6HyvrXq9
-# jFZNROmAOUztackrTaGuehgsdSH6Ap8LU8S/Bdkbf2aKCbextPbe16s4AKqjQ3eR
-# Y3KodT05bSLeVpSydYvCY6K54SnFuuLYEBLqRymJexHoOIzTLzrcj41hsKOimaqN
-# +WsY6vFiDGhTfOek/0oWt3agRDnlCp3I447E/NziM0SRyz1G9L6WMyWfgAlsw5++
-# poQ0AgCT4fhYioQT5weNIm0qUTVxKklr6HmpRC+2/S1RvGspmgJdPplV0FlL3Egd
-# byqrvY9ZMoI0PpM2qz85lsHnvf8cLJfuNYYNs9Zcoj/XzR6QUIxZivWrGkQ=
+# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjI0MDAzNDM4WjAvBgkqhkiG
+# 9w0BCQQxIgQgifRzRq4kwsDTGD4Hjj3MSo0adVVfPtYRZGW1yB7LIm4wDQYJKoZI
+# hvcNAQEBBQAEggIAlc5tZ0I5b2Ha/2F53cW6LQWpn66/8oanMbo7/Wni4NvROyJ1
+# XSmBAD4ByUBXg42B/H2qdPrLlSWQbbLPt8OeiBuZlkElNPQ49madocd68krrL4ma
+# FMCtLOzBmpRcesx2LTgaoOTjZRoM3+Ivs4K9d5KczzZRPMuFOdUW5lJkK19IatCl
+# vez22XL9txmqtDK/pIXxGuBpFIBbSmTUH4rxsvXZhtJuC+SmCQXt06CaV0R6pGdj
+# 3bPljmTVA1dnqrdimt2jI21FmGQe8FWuEiIDzuD/FoemJWTjaVkWsXxrA5/Z6xaG
+# IOGtQbxHCKMuSycLmz3syEbJSv3V8ivcCiDZueJl3S+tGU1MfrphtuzqDIGP25Ie
+# XGsBcZ881U9k9LPtWyPELeMv29snw2wAh7MIbtW7IIglQHtfKmFs2EytQ8MVI0p7
+# C3p8TXaZcQzU6so7nVMpOIRa1X2bDNTwBi4VaCBc/AYFc3NnqVbKZGSsmZE6LsCE
+# UpHv0WevfmZgCtQ1hzMXJjpWX4oThIO1h0lZu3cSXrAJ9vhapmfoTkHJlejfCjMZ
+# MmKpg371g1iOYbcEhwEYhaxh+Do9k+chPutZYiUIvj9loaF5XciW7KvZOXq9hkcO
+# FeDqjZGkIEDEntZyyGxTj2/6b/IyKK5OEpsa6HfA46iiTaqd1rWXp+pXESc=
 # SIG # End signature block

@@ -25,6 +25,20 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $resolvedModuleRoot = (Resolve-Path -LiteralPath $ModuleRoot).Path
+if ([string]::IsNullOrWhiteSpace($DestinationStagePath)) {
+    throw "Invalid PSGallery destination: destination path cannot be empty."
+}
+if ([System.IO.Path]::IsPathRooted($DestinationStagePath)) {
+    $resolvedDestinationStagePath = [System.IO.Path]::GetFullPath($DestinationStagePath)
+}
+else {
+    $resolvedDestinationStagePath = [System.IO.Path]::GetFullPath((Join-Path (Get-Location).Path $DestinationStagePath))
+}
+$destinationRoot = [System.IO.Path]::GetPathRoot($resolvedDestinationStagePath)
+if ([string]::IsNullOrWhiteSpace($destinationRoot) -or
+    $resolvedDestinationStagePath.TrimEnd('\', '/') -ieq $destinationRoot.TrimEnd('\', '/')) {
+    throw "Invalid PSGallery destination: filesystem roots are not allowed: '$resolvedDestinationStagePath'"
+}
 if (-not (Test-Path -LiteralPath $AgentPublishDirectory -PathType Container)) {
     throw "Published TechToolbox.Agent runtime directory not found: $AgentPublishDirectory"
 }
@@ -32,51 +46,162 @@ if (-not (Test-Path -LiteralPath $LocalMcpAdapterPublishDirectory -PathType Cont
     throw "Published TechToolbox.LocalMcpAdapter runtime directory not found: $LocalMcpAdapterPublishDirectory"
 }
 
-if (Test-Path -LiteralPath $DestinationStagePath) {
-    Remove-Item -LiteralPath $DestinationStagePath -Recurse -Force
-}
-New-Item -ItemType Directory -Path $DestinationStagePath -Force | Out-Null
+function Test-PathOverlap {
+    param([Parameter(Mandatory)][string]$First, [Parameter(Mandatory)][string]$Second)
 
-$topLevelExclusions = @($ExclusionList | Where-Object { $_ -notmatch '[\\/]' })
-Get-ChildItem -LiteralPath $resolvedModuleRoot -Force | ForEach-Object {
-    if ($topLevelExclusions -contains $_.Name) {
+    $firstFull = [System.IO.Path]::GetFullPath($First).TrimEnd('\', '/')
+    $secondFull = [System.IO.Path]::GetFullPath($Second).TrimEnd('\', '/')
+    $firstPrefix = $firstFull + [System.IO.Path]::DirectorySeparatorChar
+    $secondPrefix = $secondFull + [System.IO.Path]::DirectorySeparatorChar
+    return (
+        $firstFull.Equals($secondFull, [System.StringComparison]::OrdinalIgnoreCase) -or
+        $firstFull.StartsWith($secondPrefix, [System.StringComparison]::OrdinalIgnoreCase) -or
+        $secondFull.StartsWith($firstPrefix, [System.StringComparison]::OrdinalIgnoreCase)
+    )
+}
+
+function Test-ReparseFreeAncestorChain {
+    param([Parameter(Mandatory)][string]$PathToValidate)
+
+    $current = [System.IO.Path]::GetFullPath($PathToValidate)
+    $ancestors = [System.Collections.Generic.List[string]]::new()
+    while (-not [string]::IsNullOrEmpty($current)) {
+        $ancestors.Add($current)
+        $parent = [System.IO.Directory]::GetParent($current)
+        if ($null -eq $parent) {
+            break
+        }
+        $current = $parent.FullName
+    }
+
+    for ($index = $ancestors.Count - 1; $index -ge 0; $index--) {
+        $ancestor = $ancestors[$index]
+        if (Test-Path -LiteralPath $ancestor) {
+            $item = Get-Item -LiteralPath $ancestor -Force -ErrorAction Stop
+            if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+                throw "Unsafe reparse-point path component refused: '$ancestor'"
+            }
+        }
+    }
+}
+
+$resolvedAgentPublishDirectory = (Resolve-Path -LiteralPath $AgentPublishDirectory).Path
+$resolvedAdapterPublishDirectory = (Resolve-Path -LiteralPath $LocalMcpAdapterPublishDirectory).Path
+$retainedEvidenceDirectory = Join-Path $resolvedModuleRoot 'test-output'
+
+foreach ($protectedPath in @(
+        $resolvedModuleRoot,
+        $resolvedAgentPublishDirectory,
+        $resolvedAdapterPublishDirectory,
+        $retainedEvidenceDirectory
+    )) {
+    if (Test-PathOverlap -First $resolvedDestinationStagePath -Second $protectedPath) {
+        throw "Invalid PSGallery destination: destination overlaps protected repository, publish, or evidence path '$protectedPath'."
+    }
+}
+
+Test-ReparseFreeAncestorChain -PathToValidate $resolvedDestinationStagePath
+if (Test-Path -LiteralPath $resolvedDestinationStagePath) {
+    throw "Refusing existing unowned staging destination: '$resolvedDestinationStagePath'. Use a fresh dedicated destination."
+}
+
+function Normalize-StageExclusion {
+    param([Parameter(Mandatory)][string]$Entry)
+
+    $trimmed = $Entry.Trim()
+    if ([string]::IsNullOrWhiteSpace($trimmed)) {
+        throw "Invalid PSGallery exclusion: exclusion entries cannot be empty."
+    }
+    if ([System.IO.Path]::IsPathRooted($trimmed) -or $trimmed -match '^/') {
+        throw "Invalid PSGallery exclusion: absolute paths are not allowed: '$Entry'"
+    }
+
+    $normalized = $trimmed -replace '[\\/]', [System.IO.Path]::DirectorySeparatorChar
+    $normalized = $normalized.Trim([System.IO.Path]::DirectorySeparatorChar)
+    $segments = @($normalized -split [regex]::Escape([System.IO.Path]::DirectorySeparatorChar))
+    foreach ($segment in $segments) {
+        if ($segment -eq '..' -or $segment -eq '.' -or [string]::IsNullOrWhiteSpace($segment)) {
+            throw "Invalid PSGallery exclusion: traversal or empty segments are not allowed: '$Entry'"
+        }
+        if ($segment.IndexOf(':') -ge 0) {
+            throw "Invalid PSGallery exclusion: drive-qualified segments are not allowed: '$Entry'"
+        }
+    }
+
+    return ($segments -join [System.IO.Path]::DirectorySeparatorChar)
+}
+
+function Remove-SafeStageExclusion {
+    param(
+        [Parameter(Mandatory)][string]$StageRoot,
+        [Parameter(Mandatory)][string]$NormalizedRelativePath
+    )
+
+    $candidate = [System.IO.Path]::GetFullPath((Join-Path $StageRoot $NormalizedRelativePath))
+    $rootWithSeparator = $StageRoot.TrimEnd([System.IO.Path]::DirectorySeparatorChar,
+        [System.IO.Path]::AltDirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar
+    if (-not ($candidate.StartsWith($rootWithSeparator, [System.StringComparison]::OrdinalIgnoreCase))) {
+        throw "Invalid PSGallery exclusion: resolved path escaped the stage root: '$NormalizedRelativePath'"
+    }
+    Test-ReparseFreeAncestorChain -PathToValidate $candidate
+    if (-not (Test-Path -LiteralPath $candidate)) {
         return
     }
-    Copy-Item -LiteralPath $_.FullName -Destination $DestinationStagePath -Recurse -Force
-}
 
-foreach ($entry in @($ExclusionList | Where-Object { $_ -match '[\\/]' })) {
-    $relativePath = $entry -replace '[\\/]', [System.IO.Path]::DirectorySeparatorChar
-    $excludedPath = Join-Path $DestinationStagePath $relativePath
-    if (Test-Path -LiteralPath $excludedPath) {
-        Remove-Item -LiteralPath $excludedPath -Recurse -Force
+    $item = Get-Item -LiteralPath $candidate -Force
+    if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+        throw "Unsafe reparse-point exclusion target refused: '$candidate'"
+    }
+    if ($item.PSIsContainer) {
+        Remove-Item -LiteralPath $candidate -Recurse -Force
+    }
+    else {
+        Remove-Item -LiteralPath $candidate -Force
     }
 }
 
-$agentRuntimePath = Join-Path $DestinationStagePath 'AgentRuntime\TechToolbox.Agent'
+$normalizedExclusions = @(
+    foreach ($entry in @($ExclusionList)) {
+        Normalize-StageExclusion -Entry ([string]$entry)
+    }
+)
+$topLevelExclusions = @($normalizedExclusions | Where-Object { $_ -notmatch '[\\/]' })
+New-Item -ItemType Directory -Path $resolvedDestinationStagePath -Force | Out-Null
+
+Get-ChildItem -LiteralPath $resolvedModuleRoot -Force | ForEach-Object {
+    $childName = $_.Name
+    if (@($topLevelExclusions | Where-Object { $_ -ieq $childName }).Count -gt 0) {
+        return
+    }
+    Copy-Item -LiteralPath $_.FullName -Destination $resolvedDestinationStagePath -Recurse -Force
+}
+
+foreach ($entry in @($normalizedExclusions)) {
+    if ($entry -match '[\\/]' -or $topLevelExclusions -contains $entry) {
+        Remove-SafeStageExclusion -StageRoot $resolvedDestinationStagePath -NormalizedRelativePath $entry
+    }
+}
+
+$agentRuntimePath = Join-Path $resolvedDestinationStagePath 'AgentRuntime\TechToolbox.Agent'
 New-Item -ItemType Directory -Path $agentRuntimePath -Force | Out-Null
 Copy-Item -Path (Join-Path $AgentPublishDirectory '*') -Destination $agentRuntimePath -Recurse -Force
 
-$localMcpRuntimePath = Join-Path $DestinationStagePath 'AgentRuntime\TechToolbox.LocalMcpAdapter'
+$localMcpRuntimePath = Join-Path $resolvedDestinationStagePath 'AgentRuntime\TechToolbox.LocalMcpAdapter'
 New-Item -ItemType Directory -Path $localMcpRuntimePath -Force | Out-Null
 Copy-Item -Path (Join-Path $LocalMcpAdapterPublishDirectory '*') -Destination $localMcpRuntimePath -Recurse -Force
 
-foreach ($entry in @($ExclusionList | Where-Object { $_ -match '[\\/]' })) {
-    $relativePath = $entry -replace '[\\/]', [System.IO.Path]::DirectorySeparatorChar
-    $excludedPath = Join-Path $DestinationStagePath $relativePath
-    if (Test-Path -LiteralPath $excludedPath) {
-        Remove-Item -LiteralPath $excludedPath -Recurse -Force
-    }
+foreach ($entry in @($normalizedExclusions)) {
+    Remove-SafeStageExclusion -StageRoot $resolvedDestinationStagePath -NormalizedRelativePath $entry
 }
 
-$secretsExamplePath = Join-Path $DestinationStagePath 'Config\config.secrets.example.json'
-$secretsTemplatePath = Join-Path $DestinationStagePath 'Config\config.secrets.json'
+$secretsExamplePath = Join-Path $resolvedDestinationStagePath 'Config\config.secrets.example.json'
+$secretsTemplatePath = Join-Path $resolvedDestinationStagePath 'Config\config.secrets.json'
 if (-not (Test-Path -LiteralPath $secretsExamplePath -PathType Leaf)) {
     throw "Packaged secrets template source not found: $secretsExamplePath"
 }
 Copy-Item -LiteralPath $secretsExamplePath -Destination $secretsTemplatePath -Force
 
-$configPath = Join-Path $DestinationStagePath 'Config\config.json'
+$configPath = Join-Path $resolvedDestinationStagePath 'Config\config.json'
 if (Test-Path -LiteralPath $configPath -PathType Leaf) {
     $config = Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json -Depth 100
     $servers = @($config.settings.agent.mcp.servers)
@@ -91,23 +216,23 @@ if (Test-Path -LiteralPath $configPath -PathType Leaf) {
     }
 }
 
-$inventory = Get-ChildItem -LiteralPath $DestinationStagePath -Recurse -File |
-    ForEach-Object {
-        $_.FullName.Substring($DestinationStagePath.Length + 1).Replace('\', '/')
-    } |
-    Sort-Object
+$inventory = Get-ChildItem -LiteralPath $resolvedDestinationStagePath -Recurse -File |
+ForEach-Object {
+    $_.FullName.Substring($resolvedDestinationStagePath.Length + 1).Replace('\', '/')
+} |
+Sort-Object
 
 [pscustomobject]@{
-    StagePath = (Resolve-Path -LiteralPath $DestinationStagePath).Path
+    StagePath = (Resolve-Path -LiteralPath $resolvedDestinationStagePath).Path
     FileCount = $inventory.Count
-    Files = $inventory
+    Files     = $inventory
 }
 
 # SIG # Begin signature block
 # MIImyAYJKoZIhvcNAQcCoIImuTCCJrUCAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCBYkgULPb/UfRC9
-# gyxKM+y/+D8rHt1cgiF2Qk9PNwT6raCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCBbFjHy0+gxIEaO
+# a31i2Z5wXxhoRUEw+6vjfsYFYqu6mqCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
 # 5+/bUOIIQBhaMA0GCSqGSIb3DQEBDAUAMGUxCzAJBgNVBAYTAlVTMRUwEwYDVQQK
 # EwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5jb20xJDAiBgNV
 # BAMTG0RpZ2lDZXJ0IEFzc3VyZWQgSUQgUm9vdCBDQTAeFw0yMjA4MDEwMDAwMDBa
@@ -284,31 +409,31 @@ $inventory = Get-ChildItem -LiteralPath $DestinationStagePath -Recurse -File |
 # RGF0YSBTeXN0ZW1zIFMuQS4xJDAiBgNVBAMTG0NlcnR1bSBDb2RlIFNpZ25pbmcg
 # MjAyMSBDQQIQaUxS13LZ+T2yWtALNyBsbTANBglghkgBZQMEAgEFAKCBhDAYBgor
 # BgEEAYI3AgEMMQowCKACgAChAoAAMBkGCSqGSIb3DQEJAzEMBgorBgEEAYI3AgEE
-# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCAK
-# wwc6L3NSLBVxANBQ5LkK7yquy/TthKHRh1jrZRN89jANBgkqhkiG9w0BAQEFAASC
-# AYA+gw6Uyl9rohLsd2dS4Nop+KVGDbmarks9oQtCSimOVwTeQNjjmKvPVTKZK0zF
-# BiaI0vZ9W3HHhl1bUf4YR4lUR3jHdLkBHzX3ml1zDyGOYjg11wD94lxtZ0htfUTm
-# oY5dJWx6WPV85HT1i9yJl32FfMQGMYB/DpYTAa1EoGGCukqb2sKGLkGZ8JUoag8U
-# devU4wb6n+226kYQRNjd25bYwj2JjftwYvDG0GatAyQLnbYorOELg4gXCsaxCcbA
-# EfKp70Q3pVHryGhsL3dsakwcn2AF9Jq9g/BRABN8VCrBVHrr2tgMuMWPZUFTkWMj
-# g4QkewIX4EHZ5mdbAump612KokYCGEL5grJUrTqlFC3kwRybdfUwrimQW6z05vY5
-# Sly8OtxsGHCTQ2AbfbBW6CtA+H9o6B1eAkdjFeTJFr8hRzxvNHvtFP/UGRpy8ia3
-# 1wSkMN9QPC28QNneB2MFJQ1tJydFRhdqRGCKKVbLaY0D/lSLMS5O1D8QFqao0RbT
-# 5+mhggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
+# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCDl
+# m6euHXUFjmqKIsaoI5X6gFsnw9yH4qhwtWiSjE/nozANBgkqhkiG9w0BAQEFAASC
+# AYAyjyxxgsf6QbOSoUw8DSbGaWVOw/GvvTctDezlll1PTJi09c/Iz8rGqWq+XM6M
+# AzM0VLktzOb5plVJ3HOn6DM3oiXCaAc/amBjInh9RYDwmZg00wy+Icma5dyl64d9
+# y+T7cJVZhnZ8rmJkOKhQ1dTRCnRNUMM3dk939C49Wkx7B1apoXw5U+3PXrhPZZil
+# bbmJggIspHud0bfjKOrVZIPjFDoPyg0cOz6sq8zCwV78bAckHd1F5QrNYDAr9TpI
+# F4cda8PNzVndwSelLiLbKG1BwnwAK667VTKXraxlcIcg52VBy/zyo6Dhu68zQn1B
+# CDp4iNCHxnmrWCRyjoMYaDMzyUp48A7VXYgQ2Y0ecR5iXy1m4lWFngCibequWobw
+# FHIPwLRbslOA1HTYACzPTFGjJKXaNQRJI0XbXf+hDjGgaRDSW7m50oCFHbJj9zC6
+# xq6Nvt2GQcl25n0OWa6YuSCxK/OCZmawl5rjws2SB+OtpCl1EdPJvuRk+a+0Orn+
+# rjmhggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
 # UzEXMBUGA1UEChMORGlnaUNlcnQsIEluYy4xQTA/BgNVBAMTOERpZ2lDZXJ0IFRy
 # dXN0ZWQgRzQgVGltZVN0YW1waW5nIFJTQTQwOTYgU0hBMjU2IDIwMjUgQ0ExAhAI
 # T9wzT35FTtvDD4/5khg1MA0GCWCGSAFlAwQCAQUAoGkwGAYJKoZIhvcNAQkDMQsG
-# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjA3MDM0NjA1WjAvBgkqhkiG
-# 9w0BCQQxIgQghIDjvVh1T2qcRWvQftyPWWcGb/8OeW9ycr9c86W4mGEwDQYJKoZI
-# hvcNAQEBBQAEggIAtj79CBb3tiMMuuzIlKzqodvJSGHfVFAFuhEGZPLnVxUCSRDL
-# obEq6JiEQJcSK0Iek4RYE33le2AFExS1MV6c7Xn7pTidhzC7a09U7Oo/VrywQTSc
-# RK/30e3+hFfl9Coa8oh3q8mVtk1NLRzw1OqLk40Orrfl+/tzx3ODf/8VDQKWesXp
-# YIB4gxAnF2SsiPgU+MldciRpHL8CDtb01e7xLHTprx8TBKyhtSflS6sy3Q2M//+9
-# TzjVDCyZJqPiKzb6DDJ2KMKH/BvtWJFA7hZ9m/LnTw1MU6KG1SsS7gNfxZ9pNJhl
-# /V0Isd3df8FM6BTUw5B7Iv6W1jBicR6ho/v0vdo/i0urwx/UZoglK4n9qaHH1FXU
-# ZscNddmJg1QhMkdU4PDHdK0q0+/FJbO+gsw7+zZ1RS/iI+OhgOC6KAtN527X5bPC
-# SVgvrl+bVdA2ozOT1YlHNNeSndzfPhgEUDU+OoT1V+1qC6OSkdwI3RLNUxG9fRbu
-# 5n46vnZbdls8HmE+I9GyAOcItMdzbFS7GjlzLd8GGHjghj4DrT4Oi0Npr6ffaVr3
-# HP+1xhg5D/Cg8WtHKdxncqozGn1A6xGWmzyDRkOVbs8JMhEH6FLmLngNrcmtQXWo
-# W0MLbjd4GVP8xrsOIOHsLzxePFxIOBrQhUxCYc8F4PEz0bWIgC1WYHnf7Lc=
+# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjI0MDAzNDM0WjAvBgkqhkiG
+# 9w0BCQQxIgQgDVCTJfkMGVmeN2Ca8/uuTO/hs0QX7+k/NLCH6SxIOxUwDQYJKoZI
+# hvcNAQEBBQAEggIAiSnJQlKesR6GMawp934BDEAH1lL2D1Ut4cVG/uwzYMBM5hSy
+# eOYYK9IQ4uhhvf0DZhVVAqCrmiaSYeREtVFvS/JIUmOmfJwUpAn0P5kCdGSimXd8
+# fFWVxDSRjjqrAgXoyIkGLYf0dkxv5mLjJS7nl4skl+vzurizi9QkEZ51AK40V8m1
+# CVxKLqoUTLPks5PfSiFqEDEIdwnhJ1wvyDBFVyiKEieocqFwBnhmfLa5y8lPim4n
+# u/12OxbHF2v7NaW+CeSbK/OCyWrpVfT7rqJBZWA/VueW8ketOZxgcmZQ1J4kTVIH
+# vVTm0CVHdHppLmXuL0MLWyKQrForLY5zWXtZIcd4A+GV0ipTBIdhWsV1WjpzXcFR
+# gmlWik+RdnpWXbyC8PNn2s5Qc7u78OQRNTOiYaf4pVTDE34lbvkFSWlqxpe0LrWr
+# MfzsI1HVYiQwWXNLc9BjGksYGcf141iKLINqgpzr9Xbou2E+PaFsqIwcfve2u2f1
+# e0HLo5WcsjpGAtUet1vhYpuvFNjiBU6/+BtNewb7d4wWWXn1scdWmuDCKlNVoA9P
+# RuLyiQ8lGTDp71Gtt9lqPI4nwiuNyW7lr3+hD60I1EzmCxjhS2MIU7C/S22Ypalp
+# GVRQ96Vwn1MRVSqag7PULTX4HgXH7V94bCfbdi37af67GMD+fKOYeANMr2E=
 # SIG # End signature block
