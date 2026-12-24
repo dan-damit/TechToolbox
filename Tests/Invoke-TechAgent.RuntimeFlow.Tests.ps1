@@ -31,14 +31,29 @@ Describe 'Invoke-TechAgent runtime flow helpers' {
         $result['processExited'] | Should -BeTrue
         $result['exitCode'] | Should -Be 0
     }
+
+    It 'pads a shorter runtime status line to erase stale terminal characters' {
+        $longLine = Format-TTAgentRuntimeStatusLine `
+            -Frame '| ' `
+            -Status 'Iteration 12/250 | ExecutingTool | ToolDispatch | idle 15s'
+
+        $shortLine = Format-TTAgentRuntimeStatusLine `
+            -Frame '/ ' `
+            -Status 'Iteration 12/250 | ExecutingTool | ToolDispatch | idle 1s' `
+            -PreviousWidth $longLine.Width
+
+        $shortLine.Text.Length | Should -Be $longLine.Width
+        $shortLine.Text | Should -Match '\s+$'
+        $shortLine.Width | Should -BeLessThan $longLine.Width
+    }
 }
 
 
 # SIG # Begin signature block
 # MIImyAYJKoZIhvcNAQcCoIImuTCCJrUCAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCBiQ2dbqdwzTZbH
-# NMmHpUzPQJrWYB5cUEQpJWtt5Ytx1qCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCCnTo/U5PbD39TI
+# TMvGUwZZhQJMXpfy9YQ3YkiEcg3KZ6CCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
 # 5+/bUOIIQBhaMA0GCSqGSIb3DQEBDAUAMGUxCzAJBgNVBAYTAlVTMRUwEwYDVQQK
 # EwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5jb20xJDAiBgNV
 # BAMTG0RpZ2lDZXJ0IEFzc3VyZWQgSUQgUm9vdCBDQTAeFw0yMjA4MDEwMDAwMDBa
@@ -215,31 +230,31 @@ Describe 'Invoke-TechAgent runtime flow helpers' {
 # RGF0YSBTeXN0ZW1zIFMuQS4xJDAiBgNVBAMTG0NlcnR1bSBDb2RlIFNpZ25pbmcg
 # MjAyMSBDQQIQaUxS13LZ+T2yWtALNyBsbTANBglghkgBZQMEAgEFAKCBhDAYBgor
 # BgEEAYI3AgEMMQowCKACgAChAoAAMBkGCSqGSIb3DQEJAzEMBgorBgEEAYI3AgEE
-# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCCU
-# FV8efUyE6DvQVtDLtnchXU+FvJJilVcDfUJ22SfQFzANBgkqhkiG9w0BAQEFAASC
-# AYAhk+1T7qSncRwHJVe9UUbdQJi8YgKzeY+31Srcco33GtXExy3GjXxlR/d/nEGr
-# zR8Ms0KvVMDtz7OogsaNwWLr0yBgFs2osE5PQHUHhpK4/Kn1s4uezJaKGDHQb6k4
-# o9ooCFtWGZ135ux2qv6+/AqD3aQVIAY4Q8vYVx5iuH4NzEfb1pAo4lJKujIspe0e
-# Hv9CWQ6bn4QXwo0pEo6HqsVDL7rm4a4Uocb9/6KOgKfy517NiwKMKNkQ5PJoq5s+
-# fpSczjSMIFUsmWlQ8lxKZifCfIh4/soqlTcvsjt5we3xGOgiBVVffCJX1prA+UIg
-# gSfQQhs/27YYq7phnY34MurHCuFHFgy1WtKwACnEPDjvFU6lJ9MukLd1DRioSdRk
-# hHK4/kp8z2I78ATRhV/tgRsPFs1SvmiuSsAXFeZd+CCD7pWfnBpcMEENon5FIuf/
-# NMIPGx3tb8xKRvkn9uzoF8O+cIQOGo43zJk1DjuibKec7KdpobUWr/+rLLAUEIo0
-# 77mhggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
+# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCDg
+# +FisWWbmwuWc78Elw+W+sOtegW9OW2Dqf+RoQLda1zANBgkqhkiG9w0BAQEFAASC
+# AYDJu26SmmZGUiwzXau3XS2qFiUto53rB59Uo+R1Hfyy/o1VJt7xpOJDe9D0dOl5
+# g5QK5i1B/JEsZ51YXwlUpI4knDU2ILB0SMhRC5Sr6bLMurDUoZgmEcMtBxJD4tNO
+# QhGhC9vTA2VsORI3Squc4nkS91pqt+ozWQGIopnLiAAjCscMuzzKJ3iXDbepo9h/
+# m79NVdU9bYtonC+7eO3IbC/vW/+pvMg67NiXyNdSgpnF1sUosZkRLRKcPXMqrzSi
+# TLXA4vJ8GV1W0NfcsFkQiEDIUyF5xCE/tw5kr5KPTdtGHtYI1wyZmkRYZrLeWytV
+# BuOqwy58f8cnTEPES1K4Du2GU96PXAGZYct+XbL6gJViBUz1nRh07FWymr+D+TLa
+# jKxFiObxSunO8mHklNzdZmHHHQg1SPnmoxIN/BaVp3J9xS/uma3oUlqn6dBHm05I
+# jdU0ZDxDuyeU+kfTunEMyy9WuRsUs0f2hBate26w9IkKmjUajIVV+ePvIqCbhm3/
+# eGOhggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
 # UzEXMBUGA1UEChMORGlnaUNlcnQsIEluYy4xQTA/BgNVBAMTOERpZ2lDZXJ0IFRy
 # dXN0ZWQgRzQgVGltZVN0YW1waW5nIFJTQTQwOTYgU0hBMjU2IDIwMjUgQ0ExAhAI
 # T9wzT35FTtvDD4/5khg1MA0GCWCGSAFlAwQCAQUAoGkwGAYJKoZIhvcNAQkDMQsG
-# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMTA5MDUwMDU0WjAvBgkqhkiG
-# 9w0BCQQxIgQgnfR5V4U7vxLc45+A+s0RaFQavwNRfEDL061Hadhx9qEwDQYJKoZI
-# hvcNAQEBBQAEggIAB1DcYVH/xMz+PefEKIwcpL8HJbdRqVpmW1SoAwcS/G9TyW7v
-# 5jKcvjFmX/txBBxW2EspOf5mu2BTSPmsaLfjOe3ny0JoCVIdqZfWsCCiU9GRD+8N
-# 22dQh8qsbAZXCtMSdLAKl8wqE+HY3l/P3obh952ZnAzFWQ407LwTwkfONVUqHOx4
-# v8Zf/zN1fG2B8sWHTLYPSA2EcdttRdrYgk/aj3BMeFHksDUR8AEX/xw/ZNYUjHuX
-# dxXAGO37wz5TI/TsHvlwhq2t225+NpxNeXc/hybK+gVqocMRMfWe2pJjSUmjgfg2
-# KM17M3D/7eidfYjfR/FtGm2kcMSjThH8BpKWs2c30DoeABPfuHPLTW5sn9rIzSGb
-# 8siwijF6yqhqRxLl+jAy0yTA4J7ileTQ+yYFFWSaidDUrmnui/rgY1g7R71iT8UJ
-# /Vdk80f27NjEIR9tyL5t5/szUhUd2aaqTH48CLt4rHdSB5d9UI2oUZ8i1xJ/aWdY
-# yNAjHXP20/wkH8Lrb7QXSbTOjwwKsTkUL5xOSKh8EJZp2xHkR+H9Xofsn4JYoEAy
-# spC+AMvk8QiCWVnOh1C1+e1Ic6t31kBvCBcTTu1exQ+PqggrITOUdea0ZjXcxXWH
-# /7v6qku7RGaWUlHURsd5qUIo6lV84VVC3gC0nZIDGV36rv8cmhp5VfUXxq8=
+# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjI0MTYxNDM2WjAvBgkqhkiG
+# 9w0BCQQxIgQgEk6lqtICs1+7yjkIvyizmY3J0mZEH6frahBGClGRTjUwDQYJKoZI
+# hvcNAQEBBQAEggIASGugZ+zoKB5twdFv36RlN/ApoRxMT4p6KxRUoZyMd7Nf5Vip
+# L8/wWjVILBLuhuo0iHnblyPhkvmJfR8r0YgosHnFkSqNXouAc38Ux5Xlh9gXuT4G
+# UHHvzZLMIV50ND1IiyyeALsy7QP/2S81utEiuFBhaNJVf9s6egl/B9r2F7qO1QlP
+# PZQgCnRh76aY9Os2rHL6v1UwUbaTX3xg9QCqPI14ulp8BmfWsEBrH//5XVdI8X91
+# 62VGQkXcL7puZpKDajcCKZl07bHD3J1wSLLWqyQybHbL4hd26p8ugHv0gXLlfOna
+# bgjR4XQCrBulAKMDNTbMhsqkrCs0N5LNT/TMLF159kzbeKhkANnK22RfPM07SSpW
+# z4Bw+tSIKNj6/trums+ZLxnrdtChpPUeyJerGbYi2k4XcvleFJTYsZWF1hqafQHv
+# Da1QfLXLByFLYU+l3KGcKu6aLW4meAfW/paW3Vtdgge0AeGzIaHahLHaKr2LUarN
+# wqFZ8hfnZi2YTPU8Z4XqKVBtO4qMf/RINCposX0HVZAbu9+uPePtMQqYFvKHBcdR
+# UjO3WrZxV3PHeCp4nJGfEX1P9HxxKUzTzaJuTQoNv1PONmy7Oc37sAxGRQWjLIzI
+# CLV71TSWi9jbfRmhyVMaJJMNywfBKXwIDHqnYRl2Uym1iBNNXpfenj+3fTI=
 # SIG # End signature block

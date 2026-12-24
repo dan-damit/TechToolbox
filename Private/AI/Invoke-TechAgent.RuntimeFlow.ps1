@@ -91,6 +91,23 @@ function Get-TTAgentStatusFromState {
     return $status
 }
 
+function Format-TTAgentRuntimeStatusLine {
+    [CmdletBinding()]
+    param(
+        [string]$Frame,
+        [string]$Status,
+        [int]$PreviousWidth = 0
+    )
+
+    $line = 'TechAgent is running... {0} {1}' -f $Frame, $Status
+    $paddingWidth = [Math]::Max(0, $PreviousWidth - $line.Length)
+
+    return [PSCustomObject]@{
+        Text  = $line + (' ' * $paddingWidth)
+        Width = $line.Length
+    }
+}
+
 function Wait-TTInternalTerminalState {
     [CmdletBinding()]
     param(
@@ -120,6 +137,7 @@ function Wait-TTInternalTerminalState {
     $frameIndex = 0
     $spinnerStarted = $false
     $lastState = $null
+    $lastRenderWidth = 0
 
     if ($interactive) {
         Write-Host "`e[?25l" -NoNewline   # hide cursor ONCE
@@ -191,7 +209,9 @@ function Wait-TTInternalTerminalState {
                 }
                 $frame = $frames[$frameIndex % $frames.Count]
                 $frameIndex++
-                Write-Host -NoNewline ("`rTechAgent is running... {0} {1}" -f $frame, $lastStatus) -ForegroundColor Cyan
+                $renderLine = Format-TTAgentRuntimeStatusLine -Frame $frame -Status $lastStatus -PreviousWidth $lastRenderWidth
+                $lastRenderWidth = $renderLine.Width
+                Write-Host -NoNewline ("`r{0}" -f $renderLine.Text) -ForegroundColor Cyan
             }
 
             Start-Sleep -Milliseconds $TickMs
@@ -213,8 +233,8 @@ function Wait-TTInternalTerminalState {
 # SIG # Begin signature block
 # MIImyAYJKoZIhvcNAQcCoIImuTCCJrUCAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCC5qE98uQZdW9Fz
-# u9b+ZSIw7OkhJLMLKJXht2l3aF+njaCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCC6c5mVeIn4v2zZ
+# mPM2gGa5gi/lX/fGCwxoXtiUzNF/jaCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
 # 5+/bUOIIQBhaMA0GCSqGSIb3DQEBDAUAMGUxCzAJBgNVBAYTAlVTMRUwEwYDVQQK
 # EwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5jb20xJDAiBgNV
 # BAMTG0RpZ2lDZXJ0IEFzc3VyZWQgSUQgUm9vdCBDQTAeFw0yMjA4MDEwMDAwMDBa
@@ -391,31 +411,31 @@ function Wait-TTInternalTerminalState {
 # RGF0YSBTeXN0ZW1zIFMuQS4xJDAiBgNVBAMTG0NlcnR1bSBDb2RlIFNpZ25pbmcg
 # MjAyMSBDQQIQaUxS13LZ+T2yWtALNyBsbTANBglghkgBZQMEAgEFAKCBhDAYBgor
 # BgEEAYI3AgEMMQowCKACgAChAoAAMBkGCSqGSIb3DQEJAzEMBgorBgEEAYI3AgEE
-# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCC2
-# VOOycCephDwqMzeg6L09ptkJthWIgjVhN8gS2ELYwjANBgkqhkiG9w0BAQEFAASC
-# AYA/7I2YzTyo+3gWguxo+T//6FeLjNHiU6yc37ZzkjjHwfHzYoDAldeJI/SDSObA
-# nnW2eASxx23xuQTshe4j07cMkvxWqI7hza5TOExhfeHu7Jq/N3PMxG1qQLL8N7im
-# djO3DSq7j2zcMHfT+kVnCa/0TCM4LA4Ziw30Anoj6O6oA7Spnjb3m2wcK0YvkoGf
-# zATNa8PnBhGgC0bYL2hiEXzevGpa20djkYFI3bLp+WLiY47cCk+3hWXMUKYhgQU6
-# H7Q9XXsoISH94CchGJ9J4D+InbeiyHVMBbGt7ciGYurLEFWnkHmZ1NDDNMZN+AFF
-# IIcIfJr8Bnc08aq7Yd5jmwQcwtsbTzJ3ayXbmAAg/g5r2OjJ7OscJi1ICeDwPnYu
-# FO75WmfPMqXWFM04cQ+uU035y8aMo/B0avjHNR2p2/aDO0R9Wf9qDN4XdnoRqAC4
-# Jh4+i3MBAm5NB6cuvumAVRwLWQZeGCPYo/ba7hxq5ae1oH6Q3fIzEqT4ysPKY24M
-# vhehggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
+# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCB0
+# As7gjofou7bUcFMoEuzvRCnIZvztgihGHceHRSrATzANBgkqhkiG9w0BAQEFAASC
+# AYCiMwV8DE/ItLGMr7VAECejaqgw1KrkYTD8GTaueBwad+SOKCCkZYjgG4uvbnlT
+# T0Kkuq3IBjo10rX/9mV0Vc7M0tSvOoUBjAOhfDzEX7xVs0i7IfBoABqwHFiM0h/W
+# rvTi3tj3JGEFpU23I5CnvbNsPNs4SK3q5q8BciOaPsFiczPQtYzb2eAIBuA9h6wz
+# exPWF5Yw82PurceaQt3jsbrTEgDfO2gsTp+sf1akgzsAS8u6rPJU/rcYI8pSngWo
+# gO0Ft6pPvlOahdMQ8Sz6sMda+h5vCjjoNK8wpkp3ZsrCyCmOJw74BmfBEZPhStJv
+# xVnRRWe9jT8+2JdkVcajAPmKmfRjZKRtuQDjSu5oTCeZPLBBPBFBXxmfouEPTjvN
+# A8pJGyjOgt8Fhn7jc7dCtxoCFxWRhEy6zWTB47QFPD8TmQ++k2PERIy7Dm5f79oQ
+# P1020I+NayNvo0TV+k/trtTmMulW4lrmc09iyL8uWCcOsto3MY/1tP2dIJDTqyZP
+# MPyhggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
 # UzEXMBUGA1UEChMORGlnaUNlcnQsIEluYy4xQTA/BgNVBAMTOERpZ2lDZXJ0IFRy
 # dXN0ZWQgRzQgVGltZVN0YW1waW5nIFJTQTQwOTYgU0hBMjU2IDIwMjUgQ0ExAhAI
 # T9wzT35FTtvDD4/5khg1MA0GCWCGSAFlAwQCAQUAoGkwGAYJKoZIhvcNAQkDMQsG
-# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjI0MDIxNzQ2WjAvBgkqhkiG
-# 9w0BCQQxIgQgJqyjn8bD7eaAc2tBqihvgcnfR0dqlmRPQDEqRiaStXYwDQYJKoZI
-# hvcNAQEBBQAEggIAnPA56kc6P/Vs+wdGxJeZEMB86J/nXqNKQ/Nb8l4hbWcbfMhk
-# d3jFaAp8E4viIBl9BkqJ6xUEW+OoF+v6MHv5ckGO2d7zL4iHOqumgcsXYRjCGhTi
-# MKvzctsw48141eYEF2FuzfdT+yptUXi2FOpllW1h6uk8AfiPcHKr82IhaJnQ45iP
-# DdWzp9d6NB1vNXMqLLez3vc/UZq8AbkLqeg1WVpJgUnrXxmLphv8S9ojfMPf47Ej
-# w8wfyu1031B/mJzwtf08n1vTCHXDYRwtytOFO01TdS91mZ43hwC4dFI6AivRag9S
-# ziyQwYgv/E4HU3mFY8Z1KOx7qZ+cckyabaYxRXinyhylVXX+FHU7Evm2kUpM1t0g
-# qXmvwhjzzmu3pTTcfybiKcdOFUbQVG74Vj6YheWzxLrvp16GmQrj00VPv0wFSz3B
-# KuEiMyzR79vgM1vIDWwxRJNF/8nrxutxRVmHwj3NK9kS0DC35+BD96r9lM0Jigfs
-# XC16qbnLzYGHP6/fgaATiCACcq8g+GEMMj4txCB09Qs5Bg47srhWC5/EEa7+29xo
-# W1SHtCjDLGZzqrQWvJf0mxIeKohVm4sK2jNy8+ZJ4s4hzn3cuwQkseYNPWNzceT8
-# CHlAoqzxhHK5Z8Dc9zo3Hw3fXrSRxwfz84y7VG7tuUOOHoRc+voqlKGnvR8=
+# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjI0MTYxNDMyWjAvBgkqhkiG
+# 9w0BCQQxIgQgHmfOl+9v1bq+wj0SnZOwOfxVoPepGslguYXt3ixi6akwDQYJKoZI
+# hvcNAQEBBQAEggIAQJTL22bLdnO6L+mN30Uv9RlbiFZ06owkNh9Zeowm4R3PyDwT
+# nqUEOxHGW1ml5zDwOFQaZC79LqeEakusRThpUL4Kz9F453ryUGVQNDVtruVFOi1X
+# 0IGdyAzr6Y1BlJUAfcY1VbbzGOMa+79gHhl4Lm6qAzRuXzcKeMZbNzw4lYPnGzqi
+# SnzkcPD7vUEbq3w+NC4WHUqE1VJghJ6dXNYneGWb4kxd/85fLqJtLN7muEefUUBZ
+# RPU0/NvrHnYHSAFgtL644zTBeLyqzzwGlUZdh2pDeePh/VghsS5ISmSJT/zI+BTI
+# mSLwFGB//7Q9AxMOtM3Le6oaQ7p2xzQ4CXl8XGgRMEhgsIzM2jZ18nu3sG/+Lend
+# SyU46L7jtqnLj7aAeIoT+uTZ7c9ENYAd5GDKk2wZOqlkQxLfHhskecGzVtMaijHP
+# KzmLH5ZjSjTU5JFsVPJG/kBOw4RxQRMUZpGdUPMWabYeyKoJp26tsrZYnehH1klC
+# Kp9HdWn/NLi0XzbrjzPtHx2cNtruytjSTFt2tMonkKZywZVQrdLMsZhm5mLlgxyS
+# Mfw8aaWC/ksRMthct9W/qQcVdrxJ8CHgGcC3Ll5gvZJ6AC/HoHJEubptSMnfJQoI
+# uwSMoSTbsdXgyEtxZO6CNzNtEsLZIYHhLYpc3Gs25FeOQrGuzNbobfT5yk0=
 # SIG # End signature block
