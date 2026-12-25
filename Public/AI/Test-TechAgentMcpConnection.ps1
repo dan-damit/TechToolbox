@@ -101,6 +101,20 @@ function Test-TechAgentMcpConnection {
         }
     }
 
+    $allowedPathRoots = [System.Collections.Generic.List[string]]::new()
+    $allowedPathRootValues = Get-TTAgentConfigValue -ConfigObject $agentSettings -KeyName 'allowedPathRoots'
+    foreach ($allowedPathRootValue in @($allowedPathRootValues)) {
+        if ($null -eq $allowedPathRootValue) {
+            continue
+        }
+        $allowedPathRootText = [string]$allowedPathRootValue
+        if ([string]::IsNullOrWhiteSpace($allowedPathRootText)) {
+            continue
+        }
+        $resolvedAllowedPathRoot = Resolve-TTAgentPathRoot -Path $allowedPathRootText
+        [void]$allowedPathRoots.Add($resolvedAllowedPathRoot)
+    }
+
     $moduleRoot = $script:ModuleRoot
     $assemblyCandidates = @(
         (Join-Path $moduleRoot 'AgentRuntime\TechToolbox.Agent\TechToolbox.Agent.dll'),
@@ -219,6 +233,16 @@ function Test-TechAgentMcpConnection {
         $serverClone = $server | ConvertTo-Json -Depth 64 | ConvertFrom-Json -Depth 64
         & $setObjectProperty -Object $serverClone -Name 'enabled' -Value $true
         & $setObjectProperty -Object $serverClone -Name 'requestTimeoutSeconds' -Value $TimeoutSeconds
+        if ([string]::Equals([string]$serverClone.name, 'filesystem', [System.StringComparison]::OrdinalIgnoreCase)) {
+            $serverClone = Compose-TTAgentFilesystemMcpServer `
+                -Server $serverClone `
+                -AuthorizedPathRoots @($allowedPathRoots.ToArray()) `
+                -PolicyStartupMode enforce
+
+            $filesystemCommand = [string](Get-TTAgentConfigValue -ConfigObject $serverClone -KeyName 'command')
+            $filesystemArguments = @((Get-TTAgentConfigValue -ConfigObject $serverClone -KeyName 'arguments'))
+            $endpoint = "stdio: $filesystemCommand $($filesystemArguments -join ' ')".Trim()
+        }
         if ($serverClone.authMode -eq 'OAuth2') {
             if ($null -eq $serverClone.oauth) {
                 $serverClone | Add-Member -NotePropertyName oauth -NotePropertyValue ([pscustomobject]@{})
@@ -375,8 +399,8 @@ function Test-TechAgentMcpConnection {
 # SIG # Begin signature block
 # MIImyAYJKoZIhvcNAQcCoIImuTCCJrUCAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCALNMpFBMTwVkbJ
-# 3Tl/PJN37VkumTTvp/J64TKxxOVzeKCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCCf0jBvyCVXkBNa
+# EdUHzHN4Cn7xyjyD8TH8PbvXgI0EPaCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
 # 5+/bUOIIQBhaMA0GCSqGSIb3DQEBDAUAMGUxCzAJBgNVBAYTAlVTMRUwEwYDVQQK
 # EwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5jb20xJDAiBgNV
 # BAMTG0RpZ2lDZXJ0IEFzc3VyZWQgSUQgUm9vdCBDQTAeFw0yMjA4MDEwMDAwMDBa
@@ -553,31 +577,31 @@ function Test-TechAgentMcpConnection {
 # RGF0YSBTeXN0ZW1zIFMuQS4xJDAiBgNVBAMTG0NlcnR1bSBDb2RlIFNpZ25pbmcg
 # MjAyMSBDQQIQaUxS13LZ+T2yWtALNyBsbTANBglghkgBZQMEAgEFAKCBhDAYBgor
 # BgEEAYI3AgEMMQowCKACgAChAoAAMBkGCSqGSIb3DQEJAzEMBgorBgEEAYI3AgEE
-# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCBE
-# DEhvsSA3Q3WimRs6anhO0jUViPAocpr7ySHubYZBCDANBgkqhkiG9w0BAQEFAASC
-# AYCQay8pQccIPyPTyK1EIkcfw0AUZEGqbyUKvLSuQNHa9xXTdhWKsKghjW7u4tg9
-# qT5WceknwLtqVTqOgIWY1xxkm2TFO406O1ZC1GH0bcis22xpk5fAXoyBhdsTymZY
-# LS7AIUlwLdRR2u6AqfNrZdOK6+DTTgoughN5vMT4lFn3vEjlbtydxb1J51gUf44o
-# kt5lIUf50AmyMZqVrHYw6dRMngovplmCZT8PsxBT9iiu6hVClNXB/3giC7VeJ8AR
-# obqD+MV2049GrlIalVhqFdFFBOAMRIrLOC+rKCN6jeN98C5MOfFucr8es+lneer1
-# Qce3W/KeRPmLmDz6Uerj+KQ/NdDlpGRB2juSCwfZCrvQBAmZ2wdouPzBd97p7KQ+
-# v9PDCxj1znrCxPaOyjCgRx4DLMzmRB2kiqKUFoVs9hh+TAHj0Rvm1VpX5iAzCLve
-# fGC+miS2F6B4trhny58NWrFlSeY8MHA9ik8jyri+jrnMaDzo0+sXBMdmleR+lpBr
-# aK6hggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
+# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCBw
+# bHHsZh87yFIZVVs2eezi9S0l0B5pBRsjp/EYF8qJxjANBgkqhkiG9w0BAQEFAASC
+# AYBDU1XGxRxoJZC/idjg+lb3bE+NL9EDVDEHWFIFDz+49F6mF9Ic3guWouzw2gU1
+# EEHT33w3xVSoXWSnxqW2sSLaZ5GoRWT6xGcOW0DOIus5zRnBzulzi+00eySJdk/b
+# mtUDaHQyWpz4b+5MVyg5AaOEgIkh69r1z8l5RuWZ5BHvmpPGLwePG3wQu2WBRc2s
+# x2FyWp5BPdvlDpGrnolwhbCcsd3QpVOTXYn/vEM8eAUtqEa49bOfXwr216WaFlo+
+# jV9PyabHTG6O1OZf8nkoqI6mCsJ/Q7O6FsuroUL6zLqIBhYCMVu5bNG81G2NA7w7
+# BFF7uSnp8GZzQINhl2J052zJ8VZmZTmV46oEf0COpjnY8coZzJhnGFXmOhbUG52p
+# fIfjQiejs+f0AjbAJciadybUe0E1lez0Tg0QH9QlXc4JmG+D5qz6MfnYIXmx11AT
+# KATdmEp0jtYVEiC4Nyv0KvdBifi3pXJM192kRYjDm9ga/1wXkZFZkBvheadsSymH
+# Zs2hggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
 # UzEXMBUGA1UEChMORGlnaUNlcnQsIEluYy4xQTA/BgNVBAMTOERpZ2lDZXJ0IFRy
 # dXN0ZWQgRzQgVGltZVN0YW1waW5nIFJTQTQwOTYgU0hBMjU2IDIwMjUgQ0ExAhAI
 # T9wzT35FTtvDD4/5khg1MA0GCWCGSAFlAwQCAQUAoGkwGAYJKoZIhvcNAQkDMQsG
-# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjAzMDQyMDEzWjAvBgkqhkiG
-# 9w0BCQQxIgQgLki/OoEWNHgIJUJWsvPVS7hrFXXeM28o9XGLhE3iEdgwDQYJKoZI
-# hvcNAQEBBQAEggIAbNb0ro+A68azph7JvgEaevjYG/7OoZJxAoJKKZl8cIwdZny4
-# W4rn95SMm1PtGboBJ+Gp1G78CGN1ihLHeshzDCDeOh97CbNd56rWHDb+Ph9kf58K
-# fC2pNe4z6gUXP+ZFBxWkhe82socO0b2RnbxEJ9mUvuAds2OHG9v/qPzlq8BeNg65
-# AZyoHIiIKQrOgrOd4HH0jTOCfu2elEALyNTGrnZkHs1w4BYQg5SwFk302oSkXFLh
-# TZXjsjR3+mgE9/xSZwAF0yAb6d25ZINvEk1XeQHlMITECxZiiEMR8/Rvon+qXoHF
-# 2HDaGP9VhhuvPHWEwDSg6m/BBdcoNsUJ7jRbAxkNjqaNZ5891banKEWVnXwYHiKV
-# 9DyLFtFsX9kCaPznS0ZiTjAkwRL7MFTtp0qVZzERrwsIGljeGSeIAzzcDs2Qa1HW
-# 8sgAE+PimBULA0TZKqA54OWtcD1A+Yu1wpdroDgGpcsgvlqXmttwAJY5aoF+3Ugl
-# h7Sa8TYi6K6123cjotKz+ob2bAvNSV7HDMEYj1v8fE3s9knw5hVuDUfg2CS9KIOV
-# jB0TZInRkCgeqdMkdgitH4oh+0OcVahjhB55jWRY5Fzu7JhlyHCUijNLLuRmQMVP
-# VYpbHvLzAOvF4V671/l5kL42BT3DRR7ytRC2zdfCsOlH2WKgMKmy2+lfpJo=
+# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjI1MjE0MjI2WjAvBgkqhkiG
+# 9w0BCQQxIgQgYEqgImFonzGzQ2RcX0Iyb4hKrdFhOB+sHn1tzzwRmu4wDQYJKoZI
+# hvcNAQEBBQAEggIAkKNLARR5RGJry4WGDJQXQvvFw2mzpCKfXQk722kN2Rt3jZ22
+# Wh3ML0LPRHiVS+19HRZIA6/+etiDjonfu6h3GsHSZroXdN2NehjCTnsN8ZqHUwrO
+# M14iTjRHpfCM1K+e1zMZxbYsn3P5rP2LzWl4WCn43p3stoemnXq1a0ge6LUvbKou
+# cQxVPGwFlG9dRRcx8mF695eb82F9UTxuodGvJ277Zy7EdS1CpUDgSf13KqL85ryu
+# alfvemAPME5Wr8BcTS6Yue3f9aqvT3MW4lV/x1ZIbXTbNmt6EenoaDWtqJ62rLJK
+# pmOg4RhZLgwf7ts2z2vVPsYzj3sgG7DxCCtwMKC41lp2+j/MZmGEWwa0r0Ai6093
+# pzLiRM/eF2v4xfNGgGZTg/HlNz236Ko5c9DGBiX2bMKh1MTfA8j50szaLuKLCl/V
+# YM9aigLwh1EgwyNnryjVvHIsCbtd3ghm1vj6c6lzq4Tj4kMMFG4J+gbSLtHgu7Ib
+# UA+55NJJd1e+ZVKzqS0WPX7tqm5xtwZXfwsZuUQiyVaXgxjD0boEoX5cJyeLDayv
+# /csQ6Sqk0uF0ty/G2JResqXOyPIM3/b5Zww9S3fwdbulKL4S2OpOWw868lhBormY
+# GcKgOhjC3k2ylvwmH4SfapZjaa1hNvUSyYRtAzC2uJuVNn0OVnYe+n/0JBA=
 # SIG # End signature block

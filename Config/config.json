@@ -52,7 +52,10 @@
       "default": "%TT_ModuleRoot%\\Private\\System"
     },
     "largeFileSearch": {
-      "defaultSearchDirectory": ["C:\\", "D:\\"],
+      "defaultSearchDirectory": [
+        "C:\\",
+        "D:\\"
+      ],
       "exportFileNamePattern": "LargeFiles_{yyyyMMdd_HHmmss}.csv",
       "defaultMinSizeMB": 256,
       "exportDirectory": "%TT_LocalDataRoot%\\Exports\\LargeFileSearch"
@@ -82,8 +85,14 @@
     },
     "secureCrimp": {
       "server": "securecrimp-1.yourdomain.local",
-      "stackTasks": ["Secure Crimp - Run Server", "Secure Crimp - Nginx"],
-      "auxTasks": ["Secure Crimp - Monitor TCP", "Secure Crimp - Run Schedule"]
+      "stackTasks": [
+        "Secure Crimp - Run Server",
+        "Secure Crimp - Nginx"
+      ],
+      "auxTasks": [
+        "Secure Crimp - Monitor TCP",
+        "Secure Crimp - Run Schedule"
+      ]
     },
     "passwords": {
       "wordListPath": "%TT_ModuleRoot%\\Config\\wordlist.txt",
@@ -128,7 +137,11 @@
     },
     "agent": {
       "policyStartupMode": "Observe",
-      "allowedPathRoots": ["%TT_LocalDataRoot%", "%TT_ModuleRoot%"],
+      "allowedPathRoots": [
+        "%TT_LocalDataRoot%",
+        "%TT_ModuleRoot%",
+        "C:\\Users\\danda\\AppData\\Local\\Temp"
+      ],
       "provider": "ollama",
       "model": "qwen3.5:9b",
       "executionMode": "execute",
@@ -156,11 +169,9 @@
         "maxResults": 30,
         "timeoutSeconds": 90,
         "directories": [
-          "src/TechToolbox.Agent",
-          "src/TechShell/src",
-          "Private",
-          "Public",
-          "Config"
+          "%TT_LocalDataRoot%",
+          "%TT_ModuleRoot%",
+          "C:\\Users\\danda\\AppData\\Local\\Temp"
         ],
         "allowedFileExtensions": [
           ".md",
@@ -394,7 +405,10 @@
             "enabled": true,
             "transport": "Stdio",
             "command": "npx",
-            "arguments": ["-y", "tavily-mcp"],
+            "arguments": [
+              "-y",
+              "tavily-mcp"
+            ],
             "authMode": "None",
             "credentialEnvironmentVariable": "TAVILY_API_KEY",
             "credentialSecretKeyName": "Tavily",
@@ -406,7 +420,10 @@
             "enabled": true,
             "transport": "Stdio",
             "command": "npx",
-            "arguments": ["-y", "@imrrd/powershell-mcp@latest"],
+            "arguments": [
+              "-y",
+              "@imrrd/powershell-mcp@latest"
+            ],
             "authMode": "None",
             "namespacePrefix": "powershell",
             "allowedTools": [
@@ -459,7 +476,10 @@
             "enabled": true,
             "transport": "Stdio",
             "command": "npx",
-            "arguments": ["-y", "@atef_andrus/mcp-ripgrep"],
+            "arguments": [
+              "-y",
+              "@atef_andrus/mcp-ripgrep"
+            ],
             "authMode": "None",
             "namespacePrefix": "ripgrep",
             "allowedTools": [
@@ -753,12 +773,18 @@
       "logDir": "%TT_LocalDataRoot%\\Logs\\Robocopy",
       "defaultComputerName": null,
       "logFileNameFormat": "Robocopy_{yyyyMMdd}.log",
-      "copyFlags": ["/E", "/COPYALL"]
+      "copyFlags": [
+        "/E",
+        "/COPYALL"
+      ]
     },
     "downloadsCleanup": {
       "dryRun": false,
       "cutoffYear": 2024,
-      "excludeExtensions": [".pst", ".ost"],
+      "excludeExtensions": [
+        ".pst",
+        ".ost"
+      ],
       "includeExtensions": null
     },
     "teams": {
