@@ -177,6 +177,7 @@ jobs:
             'artifacts',
             'actions-runner',
             'Assets',
+            'TestResults',
             'test-output',
             '.gitattributes',
             '.gitignore',

@@ -11,6 +11,7 @@ Describe 'Stage-TechToolboxPsgallery exclusion enforcement' {
         foreach ($directory in @($script:agentPublish, $script:adapterPublish, $script:moduleRoot, (Join-Path $script:moduleRoot 'Config'), (Join-Path $script:moduleRoot 'Out'), (Join-Path $script:moduleRoot 'Tests'), (Join-Path $script:moduleRoot 'src'), (Join-Path $script:moduleRoot 'KeepDir'), (Join-Path $script:moduleRoot 'test-output'))) {
             New-Item -ItemType Directory -Path $directory -Force | Out-Null
         }
+        New-Item -ItemType Directory -Path (Join-Path $script:moduleRoot 'TestResults') -Force | Out-Null
 
         Set-Content -LiteralPath (Join-Path $script:moduleRoot 'Config\config.secrets.example.json') -Value '{}' -Encoding utf8
         Set-Content -LiteralPath (Join-Path $script:moduleRoot 'Config\config.json') -Value '{"settings":{"agent":{"mcp":{"servers":[]}}}}' -Encoding utf8
@@ -19,6 +20,7 @@ Describe 'Stage-TechToolboxPsgallery exclusion enforcement' {
         Set-Content -LiteralPath (Join-Path $script:moduleRoot 'Tests\excluded.txt') -Value 'excluded' -Encoding utf8
         Set-Content -LiteralPath (Join-Path $script:moduleRoot 'src\excluded.txt') -Value 'excluded' -Encoding utf8
         Set-Content -LiteralPath (Join-Path $script:moduleRoot 'test-output\evidence.txt') -Value 'development evidence' -Encoding utf8
+        Set-Content -LiteralPath (Join-Path $script:moduleRoot 'TestResults\regression.trx') -Value 'test output' -Encoding utf8
         Set-Content -LiteralPath (Join-Path $script:moduleRoot 'KeepDir\similar.pdb') -Value 'similar' -Encoding utf8
         foreach ($name in @('.gitattributes', '.gitignore', '.gitmodules', 'global.json', 'TechToolbox.sln')) {
             Set-Content -LiteralPath (Join-Path $script:moduleRoot $name) -Value $name -Encoding utf8
@@ -100,7 +102,7 @@ Describe 'Stage-TechToolboxPsgallery exclusion enforcement' {
     }
 
     It 'keeps top-level directory exclusions effective' {
-        foreach ($name in @('Out', 'Tests', 'src', 'test-output')) {
+        foreach ($name in @('Out', 'Tests', 'src', 'test-output', 'TestResults')) {
             Test-Path -LiteralPath (Join-Path $script:firstStage $name) | Should -BeFalse
         }
     }
@@ -201,8 +203,8 @@ Describe 'Stage-TechToolboxPsgallery exclusion enforcement' {
 # SIG # Begin signature block
 # MIImyAYJKoZIhvcNAQcCoIImuTCCJrUCAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCAjLiYC06/EHzHq
-# TLWLBE0EWuhbf1X/ty29zU950aSooKCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCC5A1bbhCQooVpR
+# j3X8ZFPFW4RiOjf7uxwpo0h++A/X5aCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
 # 5+/bUOIIQBhaMA0GCSqGSIb3DQEBDAUAMGUxCzAJBgNVBAYTAlVTMRUwEwYDVQQK
 # EwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5jb20xJDAiBgNV
 # BAMTG0RpZ2lDZXJ0IEFzc3VyZWQgSUQgUm9vdCBDQTAeFw0yMjA4MDEwMDAwMDBa
@@ -379,31 +381,31 @@ Describe 'Stage-TechToolboxPsgallery exclusion enforcement' {
 # RGF0YSBTeXN0ZW1zIFMuQS4xJDAiBgNVBAMTG0NlcnR1bSBDb2RlIFNpZ25pbmcg
 # MjAyMSBDQQIQaUxS13LZ+T2yWtALNyBsbTANBglghkgBZQMEAgEFAKCBhDAYBgor
 # BgEEAYI3AgEMMQowCKACgAChAoAAMBkGCSqGSIb3DQEJAzEMBgorBgEEAYI3AgEE
-# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCD4
-# JUZ6rMyg6872Occq+HSHcZaEgvrTAg/p6P7YCc0+azANBgkqhkiG9w0BAQEFAASC
-# AYBIp6KNMwG325qtgQI0ZGqnnUJLsC9eQJxBJedRPxAR1YSgyiOGdXKOd4Ph6vil
-# CZFLvIcCa6ZMlFVb72v8VJt83QAiIo0iNGPDv0akJzZS53dVRnU5S7DBKoUOsPLv
-# ILpSeZd1GhTyl6Gnb9djDM38WTMeBXqmX+6fVhtUDGYalNnBNjrJEzNYL53kV5iV
-# uudJPLTm4z0wBjj0xBUBDVgoHotrYTVFOwHqjb1ym1lBYecOEopspJKiOAs2Yn2a
-# rhY7QIcLSwskA9a70LeGeQCqrb3w+nrwxprom8Q/5xpqVIS1F0eSu0tYL0V6XnH+
-# quq4RJ1HAyO+2DggPNYdrwDT2NUGXYDM2Tf2nGg6vaLwebcVmXwKxk69bS89aaFe
-# icj5UXB0wTify1DFN6azx33wEuWPiBWeqWVMOkzbYYharb5JuEEM7cayArcwEHHE
-# 3aPHL/ZZ23fq7+hx29XbEa4iU1nrG30QIgAcZ3dNGxTwzMerHvPPFb/5ShRtyetT
-# 2WahggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
+# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCA9
+# 6x6zILpcn4lZDpJGZ/mBXxFY6tOiXGbGGjg9dQxjPDANBgkqhkiG9w0BAQEFAASC
+# AYCedisjqEX6V1/Mkm4N4bFXCUHBjkXJfO3gZ+zDqE0CWTw1RoZZaB+g6cEB5Q0E
+# efvCRtTrxxgPJqlQ6sXs3QJED5rJIcy4wdfdErj6+LNb4DlJ/kKnC9idPivDPBHl
+# CqzuotktqikctaNqb9g7+uP572cVQCFDuYO+Qe5Zk0pa1KcUHa2OJgxgOu5lKwFI
+# CMYToBPpxYpdkDQyB0WRYhrUA+yUde1Nvv7BQe+c7JfwdkW2ZYr/mOg97PMVCbig
+# AJak3w57RQKpZrejPG0zwHPiXtuYRXLTmVPJu2hGAlqqo2kCaGzQf/B+UG1rRaGr
+# xbIubgWsKYjD3m+yH9wyMhfBHmomm6NY/nPzE4em4VKmLPceAi6Lhi7csNrFsl3o
+# wUr3d2i8YmLZnQSSr7arbeO1i/Zo/ehXrfo+vinQRSivANsrJN7mJKybFeHe+Qs1
+# TdL4LCLRGvg52mdwd3qe/5tMj+sQtr2HxOb2V9XmHFspUpWdU/IzBKzui4zAenBZ
+# cS+hggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
 # UzEXMBUGA1UEChMORGlnaUNlcnQsIEluYy4xQTA/BgNVBAMTOERpZ2lDZXJ0IFRy
 # dXN0ZWQgRzQgVGltZVN0YW1waW5nIFJTQTQwOTYgU0hBMjU2IDIwMjUgQ0ExAhAI
 # T9wzT35FTtvDD4/5khg1MA0GCWCGSAFlAwQCAQUAoGkwGAYJKoZIhvcNAQkDMQsG
-# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjI0MDAzNTAzWjAvBgkqhkiG
-# 9w0BCQQxIgQgPezJsQQv1+INQ1ubvNoFdFv1+xAw1q5uLyosNJPsso4wDQYJKoZI
-# hvcNAQEBBQAEggIAVtYub1fEcqrzEBUYNtPZ08k/5V21Ug7gE2syQIw1H1xoWJtE
-# pGLV0fysEO1gVferJR0hTKP9mGK+beX+669P2N52/BN/xxGY2+uj3zoG4iFiMwlP
-# x2LLzEYXthQKyp42k0wMMS1vKsBbZTgbbcqSoYg6miPlUbPuIUEy+hbmX+MoyTMI
-# W7kmeBgdNEGbLRuZbZXs4y1Chim2hAehgDepkmWyAnwgC/NlDW2PO6+31IQyaxXA
-# daWiDrmvGauYBijYvv9AgvCT1PAM/6LJhAUt4k1CY6RyTpIZ+LP4U+f36WiuY6p0
-# /01Ayb0qhqWg43mwD0JAgB6UZaab5as8L31XeRmOa450GaBhRb2M+UcvkL5MCmZD
-# NWHS55TojcgmlZ87Y0/kccS3NLjx2hAdJVzZkPhqlzI2Neoj2KGPrCKkDYqLdn0G
-# hUxQ+LsIZRA+ZfGtlkf81pcmSKg6ds7VidjAMqjYm5bji7UaxxRV81mPmI7mfTgV
-# LfXf8TpAue+jcnCH62dj126NJDxCjdV1Me8J9oYbLy3cpqDkipx7TSx78Gx8aBpq
-# LCe05be3yhL1DdjC5vPDZpV9wqJ3uPjq+G1eQp71IA7U9ip0SVldG0L5Yitw+RiL
-# qq6X/SgtPjEpKr6dm0UWWst4890ejffAQzHNDS1y3MpB9JX3ZIjmqrT6I5E=
+# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjI1MDMyNjM4WjAvBgkqhkiG
+# 9w0BCQQxIgQgY/g/r2eNPRKTpF3dJJHBNFcQQLO5MOwnlYW+j6/ibmMwDQYJKoZI
+# hvcNAQEBBQAEggIAlL8puPX3CZIhLAfH7Yxs3NbTZUPvQC/V+zjJ4xBy4t3vpaRa
+# /iZnQLtCwO1inkv3cmpbn5SQq2oYogKTthjs76FbyRYP8SsP4XoRQvLSb8WYavLO
+# KfyrGd2bOa3uoXr178YF8h2DbsNRSFj4xU/4yIvxnuqLJpPiYMZsu35gPXGNJfZX
+# GHZ9KlxXp+lA7N7Aw2oIsz0EI066GfD+HXlkd9lHtnyWbvFIA2jTb3B43N2T4fR8
+# UEjOgLmSFzXl5Hj3WqX2UsqyBf5lf9VDmiSR8z817X3+6FrZrk281gTnsV0vWoLa
+# rCS9Yjzq23VG78ZdQAkDMcddMOx2qb4LQNcuOLmCIeuNETkCrgGBC5aIl/twikWi
+# 7tOrS3pcf1QLysTlX/h1gnJFyZvHZ37wz/vbcAY98OBPBU/zCVIsHqNqps1O0IWL
+# i/aqJ0GzJiEN2/csOnepPRaX211SuzsuVkdM0sJ4mbtI2I5LuCZ0p9mbjoA0Je4f
+# prXE8oZJTT+GqP0dhxf8yltFeIEdp+f65nbAe9VWNcnlDQhtE7tuCXUO/l3chPiL
+# 4uKgahHvL00tbMNr1Rhs3abk75KIlnHOb0miu7dYf9DC2MmM3q80FHF787b/UOlD
+# 7ff0zN5Hfx5eLK7QNXgLkqmxQ5pc/EPObeCeaQaYVCOnDVpVFw7xVCCL8Jc=
 # SIG # End signature block
