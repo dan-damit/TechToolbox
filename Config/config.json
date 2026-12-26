@@ -139,8 +139,7 @@
       "policyStartupMode": "Observe",
       "allowedPathRoots": [
         "%TT_LocalDataRoot%",
-        "%TT_ModuleRoot%",
-        "C:\\Users\\danda\\AppData\\Local\\Temp"
+        "%TT_ModuleRoot%"
       ],
       "provider": "ollama",
       "model": "qwen3.5:9b",
@@ -170,8 +169,7 @@
         "timeoutSeconds": 90,
         "directories": [
           "%TT_LocalDataRoot%",
-          "%TT_ModuleRoot%",
-          "C:\\Users\\danda\\AppData\\Local\\Temp"
+          "%TT_ModuleRoot%"
         ],
         "allowedFileExtensions": [
           ".md",
@@ -427,6 +425,7 @@
             "authMode": "None",
             "namespacePrefix": "powershell",
             "allowedTools": [
+              "run_powershell",
               "run_program",
               "list_services",
               "get_service",
@@ -501,7 +500,7 @@
               "mcp-server-git==2026.12.5",
               "mcp-server-git",
               "--repository",
-              "C:\\repos\\TechToolbox"
+              "<REPO_ROOT>"
             ],
             "authMode": "None",
             "namespacePrefix": "git_root",
@@ -525,7 +524,7 @@
               "mcp-server-git==2026.12.5",
               "mcp-server-git",
               "--repository",
-              "C:\\repos\\TechToolbox\\src\\TechToolbox.Agent"
+              "<REPO_ROOT>"
             ],
             "authMode": "None",
             "namespacePrefix": "git_agent",
