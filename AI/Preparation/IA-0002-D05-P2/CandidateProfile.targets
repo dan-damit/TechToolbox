@@ -1,0 +1,226 @@
+<Project InitialTargets="D05P2VerifyProfile"
+         TreatAsLocalProperty="D05P2AuthorizedRootPath;D05P2AuthorizedTaskSha;_D05P2AuthorizedRoot;_D05P2AuthorizedRootUpper;_D05P2AuthorizationTaskSha;_D05P2RequestedRoot;_D05P2RequestedRootUpper;_D05P2RequestedRootIsAbsolute;_D05P2RequestedRootHasParentSegment;_D05P2RequestedRootHasCurrentSegment;_D05P2RequestedRootAuthorized;_D05P2Project;_D05P2Profile;_D05P2Main;_D05P2InScope;_D05P2Intermediate;_D05P2ApprovedIntermediate;_D05P2ApprovedNuGetRoot;_D05P2RequestedNuGetRoot;_D05P2RunnerAssets;_D05P2TestHostAssets">
+  <ItemGroup>
+    <D05P2RootAuthorizationFile Include="$(MSBuildThisFileDirectory)D05P2RootAuthorization.props"
+                               ExpectedSha256="2310C673766F64C35A1ABA83B6949F3E4547E7B36B1CFCEC02C33889A7E92D68"
+                               ExpectedTaskSha256="1C63FA87CED86EC88B02110B14D129F3A03DE6796E80863150B4CAAA749011DB" />
+  </ItemGroup>
+  <Import Project="$(MSBuildThisFileDirectory)D05P2RootBinding.targets" />
+  <PropertyGroup>
+    <_D05P2Root>$(_D05P2AuthorizedRoot)</_D05P2Root>
+    <_D05P2Project>$([MSBuild]::NormalizePath('$(_D05P2Root)', 'src\TechToolbox.Agent\Tests\TechToolbox.Agent.Tests.csproj'))</_D05P2Project>
+    <_D05P2Profile>$([MSBuild]::NormalizePath('$(_D05P2Root)', 'Preparation\D05P2\CandidateProfile.targets'))</_D05P2Profile>
+    <_D05P2Main>$([MSBuild]::NormalizePath('$(_D05P2Root)', 'Preparation\D05P2\Microsoft.NET.Test.Sdk.Program.cs'))</_D05P2Main>
+    <_D05P2ApprovedIntermediate>$(_D05P2Root)compiler-output\obj\Debug\net10.0\</_D05P2ApprovedIntermediate>
+    <_D05P2ApprovedNuGetRoot>$([MSBuild]::NormalizeDirectory('$(_D05P2Root)', '.nuget\packages'))</_D05P2ApprovedNuGetRoot>
+    <_D05P2RequestedNuGetRoot Condition="'$(NuGetPackageRoot)' != ''">$([MSBuild]::NormalizeDirectory('$(NuGetPackageRoot)'))</_D05P2RequestedNuGetRoot>
+    <_D05P2InScope>false</_D05P2InScope>
+    <_D05P2InScope Condition="'$(OS)' == 'Windows_NT'
+        and '$(_D05P2RequestedRootAuthorized)' == 'true'
+        and !Exists('$(_D05P2Root).git')
+        and !Exists('$(_D05P2Root)src\TechToolbox.Agent\.git')
+        and '$(MSBuildProjectFullPath)' == '$(_D05P2Project)'
+        and '$(MSBuildThisFileFullPath)' == '$(_D05P2Profile)'
+        and '$(CustomAfterMicrosoftCommonTargets)' == '$(_D05P2Profile)'
+        and '$(TargetFramework)' == 'net10.0'">true</_D05P2InScope>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <D05P2RootBoundPath Include="$(_D05P2Root)src" />
+    <D05P2RootBoundPath Include="$(_D05P2Root)src\TechToolbox.Agent" />
+    <D05P2RootBoundPath Include="$(MSBuildProjectDirectory)" />
+    <D05P2RootBoundPath Include="$(MSBuildProjectFullPath)" />
+    <D05P2RootBoundPath Include="$(_D05P2Root)Preparation" />
+    <D05P2RootBoundPath Include="$(_D05P2Root)Preparation\D05P2" />
+    <D05P2RootBoundPath Include="$(_D05P2Profile)" />
+    <D05P2RootBoundPath Include="$(_D05P2Root)Preparation\D05P2\D05P2RootBinding.targets" />
+    <D05P2RootBoundPath Include="$(_D05P2Root)Preparation\D05P2\D05P2RootAuthorization.props" />
+    <D05P2RootBoundPath Include="$(_D05P2Root).nuget" />
+    <D05P2RootBoundPath Include="$(_D05P2ApprovedNuGetRoot)" />
+    <D05P2RootBoundPath Include="$(_D05P2ApprovedNuGetRoot)\xunit.runner.visualstudio\2.8.2\build\net6.0" />
+    <D05P2RootBoundPath Include="$(_D05P2ApprovedNuGetRoot)\microsoft.testplatform.testhost\17.11.1\build\netcoreapp3.1" />
+    <D05P2RootBoundPath Include="$(_D05P2ApprovedNuGetRoot)\microsoft.testplatform.testhost\17.11.1\build\netcoreapp3.1\x64" />
+    <D05P2RootBoundPath Include="$(_D05P2ApprovedNuGetRoot)\microsoft.testplatform.testhost\17.11.1\build\netcoreapp3.1\x86" />
+    <D05P2RootBoundPath Include="$(_D05P2Root)compiler-output" />
+    <D05P2RootBoundPath Include="$(_D05P2Root)compiler-output\obj" />
+    <D05P2RootBoundPath Include="$(_D05P2Root)compiler-output\obj\Debug" />
+    <D05P2RootBoundPath Include="$(_D05P2ApprovedIntermediate)" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(_D05P2InScope)' == 'true'">
+    <GeneratedProgramFile>$(_D05P2Main)</GeneratedProgramFile>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(_D05P2InScope)' == 'true'">
+    <!-- Campaign-approved authored-source manifest, including the separately certified P1 overlay. -->
+    <D05P2AuthoredCompile Include="$(MSBuildProjectDirectory)\D05NativeFirstPreparationTests.cs" ApprovedSha256="5709972DA3510784D6CBA3C3504CDBE46DB1DD11BE6A3DC9A8FE9BFBADF337E3" Role="P1Overlay" />
+    <D05P2AuthoredCompile Include="$(MSBuildProjectDirectory)\D05RepairBDArtifactContracts.cs" ApprovedSha256="E7B7401C60864CA6D8B0170A0AAD345E3D66401D1E64A8E13CEFC826585B8BC8" />
+    <D05P2AuthoredCompile Include="$(MSBuildProjectDirectory)\D05RepairBDCustodyContracts.cs" ApprovedSha256="7A222313EF2C25B25652FDC46D6C3F742F00CF51158D3F48B2F19EA03C209191" />
+    <D05P2AuthoredCompile Include="$(MSBuildProjectDirectory)\D05RepairBDDecisionLifecycle.cs" ApprovedSha256="5DC9DCED1889FF0E07D8EDE249B3724C22ED248C71EA02E07A672886BBF09693" />
+    <D05P2AuthoredCompile Include="$(MSBuildProjectDirectory)\D05RepairBDDecisionManifest.cs" ApprovedSha256="75F0407E1DB6ED9FD56B2C0A3A8C0CBFC2F8BDA9D5D55E6F69B2218928356074" />
+    <D05P2AuthoredCompile Include="$(MSBuildProjectDirectory)\D05RepairBDEvidenceBinding.cs" ApprovedSha256="FE830EF3910215588DAD121D5696731053F68644468B0B7F55B1D65291907016" />
+    <D05P2AuthoredCompile Include="$(MSBuildProjectDirectory)\D05RepairBDTestScenario.cs" ApprovedSha256="C8D681FC43E67558000AFFED5DBDC3D33C96206AA4985159DF2F74668E726AC7" />
+    <D05P2AuthoredCompile Include="$(MSBuildProjectDirectory)\D05RepairBFixtureContracts.cs" ApprovedSha256="C6AA62B46330FA3A0D7B0CE61B34C790C72FD8E67EB877CA9F687EF3E1F56709" />
+    <D05P2AuthoredCompile Include="$(MSBuildProjectDirectory)\D05RepairBObservationEnvelope.cs" ApprovedSha256="F34BCD3FFCDAABA2F3ECF30FA2516197827ECE93BB0E73D60F4F1DC9C0DB51CA" />
+    <D05P2AuthoredCompile Include="$(MSBuildProjectDirectory)\D05RepairBObserverChannelContracts.cs" ApprovedSha256="F884FE3490D0A5ADF6C973E7FA07534790370387B37898C6788BBA070C307919" />
+    <D05P2AuthoredCompile Include="$(MSBuildProjectDirectory)\D05RepairBObserverChannelModel.cs" ApprovedSha256="6AF06C2CEC751AD465DC7C96369E23ED6C6A771C2A319985CE980C7342313839" />
+    <D05P2PackageCompile Include="$(_D05P2Main)" ApprovedSha256="D66F12F9433816A8C7DC1B2ACB9E1010F5418F5EEB51E80F1DF57AA1DCAB8D8A" Role="PackageMain" />
+    <Compile Remove="@(Compile)" />
+    <Compile Include="@(D05P2AuthoredCompile)" RemoveMetadata="ApprovedSha256;Role" />
+    <ProjectReference Remove="@(ProjectReference)" />
+    <None Remove="Fixtures\C2_1\*.json" />
+    <PackageReference Remove="coverlet.collector" />
+    <D05P2RootBoundPath Include="@(D05P2AuthoredCompile);@(D05P2PackageCompile)" />
+  </ItemGroup>
+
+  <Target Name="D05P2VerifyProfile" DependsOnTargets="D05P2VerifyRootAuthorization">
+    <Error Condition="'$(_D05P2InScope)' != 'true'"
+           Text="D05 P2 requires the authorized candidate root, net10.0 test project and candidate-local profile." />
+    <PropertyGroup>
+      <_D05P2Intermediate>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)'))</_D05P2Intermediate>
+    </PropertyGroup>
+    <Error Condition="'$(_D05P2Intermediate)' != '$(_D05P2ApprovedIntermediate)'"
+           Text="D05 P2 requires the authorized candidate-local intermediate directory." />
+    <ItemGroup>
+      <_D05P2BoundPath Include="@(D05P2AuthorizedAncestor);$(_D05P2Root);
+          $(_D05P2Root)src;$(_D05P2Root)src\TechToolbox.Agent;$(MSBuildProjectDirectory);$(MSBuildProjectFullPath);
+          $(_D05P2Root)Preparation;$(_D05P2Root)Preparation\D05P2;$(_D05P2Profile);
+          @(D05P2AuthoredCompile);@(D05P2PackageCompile)" />
+      <_D05P2IntermediatePath Include="$(_D05P2Root)compiler-output;$(_D05P2Root)compiler-output\obj;
+          $(_D05P2Root)compiler-output\obj\Debug;$(_D05P2ApprovedIntermediate)" />
+    </ItemGroup>
+    <Error Condition="!Exists('%(_D05P2BoundPath.FullPath)')"
+           Text="D05 P2 required path is missing: %(_D05P2BoundPath.FullPath)." />
+    <Error Condition="$([System.IO.File]::GetAttributes('%(_D05P2BoundPath.FullPath)').ToString().Contains('ReparsePoint'))"
+           Text="D05 P2 reparse path rejected: %(_D05P2BoundPath.FullPath)." />
+    <Error Condition="Exists('%(_D05P2IntermediatePath.FullPath)') and $([System.IO.File]::GetAttributes('%(_D05P2IntermediatePath.FullPath)').ToString().Contains('ReparsePoint'))"
+           Text="D05 P2 reparse path rejected: %(_D05P2IntermediatePath.FullPath)." />
+    <Error Condition="'$(GeneratedProgramFile)' != '$(_D05P2Main)' or '$(GenerateProgramFile)' == 'false'"
+           Text="D05 P2 Test SDK Main was overridden or disabled." />
+    <Error Condition="'$(_D05P2RequestedNuGetRoot)' != '$(_D05P2ApprovedNuGetRoot)'"
+           Text="D05 P2 requires the candidate-local NuGet package root to validate package-owned output assets." />
+    <PropertyGroup>
+      <_D05P2TestHostArchitecture Condition="'$(Platform)' == 'x86' or '$(PlatformTarget)' == 'x86'">x86</_D05P2TestHostArchitecture>
+      <_D05P2TestHostArchitecture Condition="'$(_D05P2TestHostArchitecture)' == ''">x64</_D05P2TestHostArchitecture>
+      <_D05P2RunnerAssets>$([MSBuild]::NormalizePath('$(NuGetPackageRoot)', 'xunit.runner.visualstudio\2.8.2\build\net6.0'))</_D05P2RunnerAssets>
+      <_D05P2TestHostAssets>$([MSBuild]::NormalizePath('$(NuGetPackageRoot)', 'microsoft.testplatform.testhost\17.11.1\build\netcoreapp3.1'))</_D05P2TestHostAssets>
+    </PropertyGroup>
+    <ItemGroup>
+      <_D05P2TestSdk Include="@(PackageReference)" Condition="'%(PackageReference.Identity)' == 'Microsoft.NET.Test.Sdk' and '%(PackageReference.Version)' == '17.11.1'" />
+      <_D05P2Xunit Include="@(PackageReference)" Condition="'%(PackageReference.Identity)' == 'xunit' and '%(PackageReference.Version)' == '2.9.2'" />
+      <_D05P2Adapter Include="@(PackageReference)" Condition="'%(PackageReference.Identity)' == 'xunit.runner.visualstudio' and '%(PackageReference.Version)' == '2.8.2'" />
+      <D05P2ExpectedRunnerCopy Include="$(_D05P2RunnerAssets)\xunit.runner.visualstudio.testadapter.dll" />
+      <D05P2ExpectedRunnerCopy Include="$(_D05P2RunnerAssets)\xunit.runner.reporters.netcoreapp10.dll" />
+      <D05P2ExpectedRunnerCopy Include="$(_D05P2RunnerAssets)\xunit.runner.utility.netcoreapp10.dll" />
+      <D05P2ExpectedTestHostCopy Include="$(_D05P2TestHostAssets)\$(_D05P2TestHostArchitecture)\testhost.exe"
+                                 Condition="'$(_D05P2TestHostArchitecture)' == 'x64'" />
+      <D05P2ExpectedTestHostCopy Include="$(_D05P2TestHostAssets)\$(_D05P2TestHostArchitecture)\testhost.dll"
+                                 Condition="'$(_D05P2TestHostArchitecture)' == 'x64'" />
+      <D05P2ExpectedTestHostCopy Include="$(_D05P2TestHostAssets)\$(_D05P2TestHostArchitecture)\testhost.x86.exe"
+                                 Condition="'$(_D05P2TestHostArchitecture)' == 'x86'" />
+      <D05P2ExpectedTestHostCopy Include="$(_D05P2TestHostAssets)\$(_D05P2TestHostArchitecture)\testhost.x86.dll"
+                                 Condition="'$(_D05P2TestHostArchitecture)' == 'x86'" />
+      <_D05P2CopiedNone Include="@(None)" Condition="'%(None.CopyToOutputDirectory)' != '' or '%(None.CopyToPublishDirectory)' != ''" />
+      <_D05P2CopiedContent Include="@(Content)" Condition="'%(Content.CopyToOutputDirectory)' != '' or '%(Content.CopyToPublishDirectory)' != ''" />
+      <_D05P2UnapprovedCopiedItem Include="@(_D05P2CopiedNone);@(_D05P2CopiedContent)" />
+      <_D05P2UnapprovedCopiedItem Remove="@(D05P2ExpectedRunnerCopy);@(D05P2ExpectedTestHostCopy)" />
+      <_D05P2MissingRunnerCopy Include="@(D05P2ExpectedRunnerCopy)" />
+      <_D05P2MissingRunnerCopy Remove="@(_D05P2CopiedNone)" />
+      <_D05P2MissingTestHostCopy Include="@(D05P2ExpectedTestHostCopy)" />
+      <_D05P2MissingTestHostCopy Remove="@(_D05P2CopiedContent)" />
+      <_D05P2InvalidCopiedNoneMetadata Include="@(_D05P2CopiedNone)"
+                                       Condition="'%(_D05P2CopiedNone.CopyToOutputDirectory)' != 'PreserveNewest' or '%(_D05P2CopiedNone.CopyToPublishDirectory)' != '' or '%(_D05P2CopiedNone.Link)' != '%(_D05P2CopiedNone.Filename)%(Extension)'" />
+      <_D05P2InvalidCopiedContentMetadata Include="@(_D05P2CopiedContent)"
+                                          Condition="'%(_D05P2CopiedContent.CopyToOutputDirectory)' != 'PreserveNewest' or '%(_D05P2CopiedContent.CopyToPublishDirectory)' != '' or '%(_D05P2CopiedContent.Link)' != '%(_D05P2CopiedContent.Filename)%(Extension)'" />
+      <_D05P2EarlyCompile Include="@(Compile->'%(FullPath)')" />
+      <_D05P2EarlyUnexpected Include="@(_D05P2EarlyCompile)" />
+      <_D05P2EarlyUnexpected Remove="@(D05P2AuthoredCompile);@(D05P2PackageCompile)" />
+      <_D05P2EarlyMissing Include="@(D05P2AuthoredCompile)" />
+      <_D05P2EarlyMissing Remove="@(_D05P2EarlyCompile)" />
+      <_D05P2UnapprovedAuthoredFile Include="$(MSBuildProjectDirectory)\**\*.cs" Exclude="@(D05P2AuthoredCompile)" />
+    </ItemGroup>
+    <Error Condition="'@(ProjectReference)' != '' or '@(_D05P2UnapprovedCopiedItem)' != ''
+        or '@(_D05P2MissingRunnerCopy)' != '' or '@(_D05P2MissingTestHostCopy)' != ''
+        or '@(_D05P2CopiedNone->'1', '')' != '111'
+        or '@(_D05P2CopiedContent->'1', '')' != '11'
+        or '@(_D05P2InvalidCopiedNoneMetadata)' != '' or '@(_D05P2InvalidCopiedContentMetadata)' != ''
+        or '@(PackageReference->'1', '')' != '111' or '@(_D05P2TestSdk->'1', '')' != '1'
+        or '@(_D05P2Xunit->'1', '')' != '1' or '@(_D05P2Adapter->'1', '')' != '1'"
+           Text="D05 P2 project, package or copied-output inventory differs from the authorized graph. Unexpected copies: @(_D05P2UnapprovedCopiedItem). Missing runner copies: @(_D05P2MissingRunnerCopy). Missing TestHost copies: @(_D05P2MissingTestHostCopy)." />
+    <GetFileHash Files="@(D05P2ExpectedRunnerCopy);@(D05P2ExpectedTestHostCopy)" Algorithm="SHA256">
+      <Output TaskParameter="Items" ItemName="D05P2VerifiedPackageCopy" />
+    </GetFileHash>
+    <Error Condition="'%(D05P2VerifiedPackageCopy.Identity)' == '$(_D05P2RunnerAssets)\xunit.runner.visualstudio.testadapter.dll'
+        and '%(D05P2VerifiedPackageCopy.FileHash)' != 'C5AC41B36FAC0FCEF9714FB80FEA0175913530FB53DD7BB8E5E1470339667100'"
+           Text="D05 P2 xUnit adapter package-copy SHA-256 mismatch." />
+    <Error Condition="'%(D05P2VerifiedPackageCopy.Identity)' == '$(_D05P2RunnerAssets)\xunit.runner.reporters.netcoreapp10.dll'
+        and '%(D05P2VerifiedPackageCopy.FileHash)' != '194458C816E0EA9FF0C5EAC8896C52133FE9205661833B3D0F57E85A4E66936B'"
+           Text="D05 P2 xUnit reporter package-copy SHA-256 mismatch." />
+    <Error Condition="'%(D05P2VerifiedPackageCopy.Identity)' == '$(_D05P2RunnerAssets)\xunit.runner.utility.netcoreapp10.dll'
+        and '%(D05P2VerifiedPackageCopy.FileHash)' != 'EC705AD62E33F31FC46AD5800C9B1694C02D0EC4E1EE704712DA9F24EBBEA22E'"
+           Text="D05 P2 xUnit utility package-copy SHA-256 mismatch." />
+    <Error Condition="'%(D05P2VerifiedPackageCopy.Identity)' == '$(_D05P2TestHostAssets)\x64\testhost.exe'
+        and '%(D05P2VerifiedPackageCopy.FileHash)' != 'D2EB1420117E8096F505ED0786C47E32E2E2E16CB80F90C4C308B1EF61A8E24E'"
+           Text="D05 P2 x64 TestHost executable package-copy SHA-256 mismatch." />
+    <Error Condition="'%(D05P2VerifiedPackageCopy.Identity)' == '$(_D05P2TestHostAssets)\x64\testhost.dll'
+        and '%(D05P2VerifiedPackageCopy.FileHash)' != 'D3817A1F17E00B7F7B1040AB01E7AAE73378F80C32AA4F62CB99C2AEED3CD5AD'"
+           Text="D05 P2 x64 TestHost library package-copy SHA-256 mismatch." />
+    <Error Condition="'%(D05P2VerifiedPackageCopy.Identity)' == '$(_D05P2TestHostAssets)\x86\testhost.x86.exe'
+        and '%(D05P2VerifiedPackageCopy.FileHash)' != '14E5B0DBDECE4FD6B961006550A506EFC7D694C7BD4690DE598C1A6BF7BE530C'"
+           Text="D05 P2 x86 TestHost executable package-copy SHA-256 mismatch." />
+    <Error Condition="'%(D05P2VerifiedPackageCopy.Identity)' == '$(_D05P2TestHostAssets)\x86\testhost.x86.dll'
+        and '%(D05P2VerifiedPackageCopy.FileHash)' != '55F2F59E1FE797565BB6BC64D717D148AC8BD1AE77293883EE7DB373719BB06F'"
+           Text="D05 P2 x86 TestHost library package-copy SHA-256 mismatch." />
+    <RemoveDuplicates Inputs="@(_D05P2EarlyCompile)">
+      <Output TaskParameter="Filtered" ItemName="_D05P2UniqueEarlyCompile" />
+    </RemoveDuplicates>
+    <Error Condition="'@(D05P2AuthoredCompile->'1', '')' != '11111111111' or '@(D05P2PackageCompile->'1', '')' != '1'
+        or '@(_D05P2EarlyMissing)' != '' or '@(_D05P2EarlyUnexpected)' != '' or '@(_D05P2UnapprovedAuthoredFile)' != ''
+        or '@(_D05P2EarlyCompile->'1', '')' != '@(_D05P2UniqueEarlyCompile->'1', '')'"
+           Text="D05 P2 authored manifest or evaluated Compile inventory is missing, duplicate, or unexpected. Missing: @(_D05P2EarlyMissing). Unexpected: @(_D05P2EarlyUnexpected);@(_D05P2UnapprovedAuthoredFile)." />
+    <GetFileHash Files="@(D05P2AuthoredCompile);@(D05P2PackageCompile)" Algorithm="SHA256">
+      <Output TaskParameter="Items" ItemName="D05P2VerifiedInput" />
+    </GetFileHash>
+    <Error Condition="'%(D05P2VerifiedInput.FileHash)' != '%(D05P2VerifiedInput.ApprovedSha256)'"
+           Text="D05 P2 approved source SHA-256 mismatch (%(D05P2VerifiedInput.Role)): %(D05P2VerifiedInput.Identity)." />
+  </Target>
+
+  <!-- The binary log's Csc Sources, not this snapshot, is the actual compiler inventory. -->
+  <Target Name="D05P2VerifyCompilerInputs" BeforeTargets="CoreCompile" DependsOnTargets="D05P2VerifyProfile;GenerateProgramFile">
+    <Error Condition="'$(GenerateProgramFile)' != 'true' or '$(GeneratedProgramFile)' != '$(_D05P2Main)'"
+           Text="D05 P2 requires Test SDK Main generation to be enabled for the approved candidate-local file." />
+    <PropertyGroup>
+      <_D05P2Intermediate>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)'))</_D05P2Intermediate>
+    </PropertyGroup>
+    <Error Condition="'$(_D05P2Intermediate)' != '$(_D05P2ApprovedIntermediate)'"
+           Text="D05 P2 requires the authorized candidate-local intermediate directory before Csc." />
+    <ItemGroup>
+      <D05P2GeneratedCompile Include="$(_D05P2Intermediate)TechToolbox.Agent.Tests.AssemblyInfo.cs;
+                                    $(_D05P2Intermediate)TechToolbox.Agent.Tests.GlobalUsings.g.cs;
+                                    $(_D05P2Intermediate).NETCoreApp,Version=v10.0.AssemblyAttributes.cs" />
+      <_D05P2ExpectedCompile Include="@(D05P2AuthoredCompile);@(D05P2PackageCompile);@(D05P2GeneratedCompile)" />
+      <_D05P2CompilerSnapshot Include="@(Compile->'%(FullPath)')" />
+      <_D05P2CompilerUnexpected Include="@(_D05P2CompilerSnapshot)" />
+      <_D05P2CompilerUnexpected Remove="@(_D05P2ExpectedCompile)" />
+      <_D05P2CompilerMissing Include="@(_D05P2ExpectedCompile)" />
+      <_D05P2CompilerMissing Remove="@(_D05P2CompilerSnapshot)" />
+    </ItemGroup>
+    <RemoveDuplicates Inputs="@(_D05P2CompilerSnapshot)">
+      <Output TaskParameter="Filtered" ItemName="_D05P2UniqueCompilerSnapshot" />
+    </RemoveDuplicates>
+    <Error Condition="'@(_D05P2CompilerSnapshot->'1', '')' != '111111111111111'
+        or '@(_D05P2UniqueCompilerSnapshot->'1', '')' != '111111111111111'
+        or '@(_D05P2CompilerMissing)' != '' or '@(_D05P2CompilerUnexpected)' != ''
+        or '@(ProjectReference)' != ''"
+           Text="D05 P2 pre-Csc inventory mismatch. Missing: @(_D05P2CompilerMissing). Unexpected: @(_D05P2CompilerUnexpected)." />
+    <Error Condition="$([System.IO.File]::GetAttributes('%(_D05P2CompilerSnapshot.FullPath)').ToString().Contains('ReparsePoint'))"
+           Text="D05 P2 pre-Csc reparse path rejected: %(_D05P2CompilerSnapshot.FullPath)." />
+    <GetFileHash Files="@(_D05P2CompilerSnapshot)" Algorithm="SHA256">
+      <Output TaskParameter="Items" ItemName="D05P2PreCompilerInput" />
+    </GetFileHash>
+    <GetFileHash Files="@(D05P2AuthoredCompile);@(D05P2PackageCompile)" Algorithm="SHA256">
+      <Output TaskParameter="Items" ItemName="_D05P2PreCompilerApprovedSource" />
+    </GetFileHash>
+    <Error Condition="'%(_D05P2PreCompilerApprovedSource.FileHash)' != '%(_D05P2PreCompilerApprovedSource.ApprovedSha256)'"
+           Text="D05 P2 pre-Csc approved source SHA-256 mismatch (%(_D05P2PreCompilerApprovedSource.Role)): %(_D05P2PreCompilerApprovedSource.Identity)." />
+  </Target>
+</Project>

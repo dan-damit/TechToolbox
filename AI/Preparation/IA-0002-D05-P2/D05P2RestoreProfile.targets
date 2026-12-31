@@ -1,0 +1,86 @@
+<Project InitialTargets="D05P2ValidateRestoreScope"
+         TreatAsLocalProperty="D05P2AuthorizedRootPath;D05P2AuthorizedTaskSha;_D05P2AuthorizedRoot;_D05P2AuthorizedRootUpper;_D05P2AuthorizationTaskSha;_D05P2RequestedRoot;_D05P2RequestedRootUpper;_D05P2RequestedRootIsAbsolute;_D05P2RequestedRootHasParentSegment;_D05P2RequestedRootHasCurrentSegment;_D05P2RequestedRootAuthorized;_D05P2RestoreRoot;_D05P2RestoreProject;_D05P2RestoreProfile;_D05P2RestoreFeed;_D05P2RestorePackages;_D05P2RestoreConfig;_D05P2RestoreRequestedSource;_D05P2RestoreRequestedPackages;_D05P2RestoreRequestedConfig;_D05P2RestoreInScope">
+  <ItemGroup>
+    <D05P2RootAuthorizationFile Include="$(MSBuildThisFileDirectory)D05P2RootAuthorization.props"
+                               ExpectedSha256="2310C673766F64C35A1ABA83B6949F3E4547E7B36B1CFCEC02C33889A7E92D68"
+                               ExpectedTaskSha256="1C63FA87CED86EC88B02110B14D129F3A03DE6796E80863150B4CAAA749011DB" />
+  </ItemGroup>
+  <Import Project="$(MSBuildThisFileDirectory)D05P2RootBinding.targets" />
+
+  <PropertyGroup>
+    <_D05P2RestoreRoot>$(_D05P2AuthorizedRoot)</_D05P2RestoreRoot>
+    <_D05P2RestoreProject>$([MSBuild]::NormalizePath('$(_D05P2RestoreRoot)', 'src\TechToolbox.Agent\Tests\TechToolbox.Agent.Tests.csproj'))</_D05P2RestoreProject>
+    <_D05P2RestoreProfile>$([MSBuild]::NormalizePath('$(_D05P2RestoreRoot)', 'Preparation\D05P2\D05P2RestoreProfile.targets'))</_D05P2RestoreProfile>
+    <_D05P2RestoreFeed>$([MSBuild]::NormalizePath('$(_D05P2RestoreRoot)', 'packages-feed'))</_D05P2RestoreFeed>
+    <_D05P2RestorePackages>$([MSBuild]::NormalizeDirectory('$(_D05P2RestoreRoot)', '.nuget\packages'))</_D05P2RestorePackages>
+    <_D05P2RestoreConfig>$([MSBuild]::NormalizePath('$(_D05P2RestoreRoot)', 'Preparation\D05P2\D05P2Offline.NuGet.Config'))</_D05P2RestoreConfig>
+    <_D05P2RestoreRequestedSource Condition="'$(RestoreSources)' != ''">$([MSBuild]::NormalizePath('$(RestoreSources)'))</_D05P2RestoreRequestedSource>
+    <_D05P2RestoreRequestedPackages Condition="'$(RestorePackagesPath)' != ''">$([MSBuild]::NormalizeDirectory('$(RestorePackagesPath)'))</_D05P2RestoreRequestedPackages>
+    <_D05P2RestoreRequestedConfig Condition="'$(RestoreConfigFile)' != ''">$([MSBuild]::NormalizePath('$(RestoreConfigFile)'))</_D05P2RestoreRequestedConfig>
+    <_D05P2RestoreInScope>false</_D05P2RestoreInScope>
+    <_D05P2RestoreInScope Condition="'$(_D05P2RequestedRootAuthorized)' == 'true'
+        and '$(OS)' == 'Windows_NT'
+        and '$(MSBuildProjectFullPath)' == '$(_D05P2RestoreProject)'
+        and '$(MSBuildThisFileFullPath)' == '$(_D05P2RestoreProfile)'
+        and '$(CustomAfterMicrosoftCommonTargets)' == '$(_D05P2RestoreProfile)'
+        and '$(TargetFramework)' == 'net10.0'
+        and '$(_D05P2RestoreRequestedSource)' == '$(_D05P2RestoreFeed)'
+        and '$(_D05P2RestoreRequestedPackages)' == '$(_D05P2RestorePackages)'
+        and '$(_D05P2RestoreRequestedConfig)' == '$(_D05P2RestoreConfig)'
+        and '$(RestoreFallbackFolders)' == ''
+        and '$(NuGetAudit)' == 'false'
+        and '$(RestoreLockedMode)' == 'true'
+        and '$(RestorePackagesWithLockFile)' == 'true'
+        and '$(RestoreEnablePackagePruning)' == 'true'
+        and '$(EnableTargetingPackDownload)' == 'false'
+        and '$(EnableRuntimePackDownload)' == 'false'
+        and '$(DisableTransitiveFrameworkReferenceDownloads)' == 'true'
+        and '$(MSBuildEnableWorkloadResolver)' == 'false'">true</_D05P2RestoreInScope>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <D05P2RootBoundPath Include="$(_D05P2RestoreRoot)src" />
+    <D05P2RootBoundPath Include="$(_D05P2RestoreRoot)src\TechToolbox.Agent" />
+    <D05P2RootBoundPath Include="$(_D05P2RestoreRoot)src\TechToolbox.Agent\Tests" />
+    <D05P2RootBoundPath Include="$(_D05P2RestoreProject)" />
+    <D05P2RootBoundPath Include="$(_D05P2RestoreRoot)src\TechToolbox.Agent\Tests\packages.lock.json" />
+    <D05P2RootBoundPath Include="$(_D05P2RestoreRoot)Preparation" />
+    <D05P2RootBoundPath Include="$(_D05P2RestoreRoot)Preparation\D05P2" />
+    <D05P2RootBoundPath Include="$(_D05P2RestoreProfile)" />
+    <D05P2RootBoundPath Include="$(_D05P2RestoreConfig)" />
+    <D05P2RootBoundPath Include="$(_D05P2RestoreRoot)Preparation\D05P2\D05P2RootBinding.targets" />
+    <D05P2RootBoundPath Include="$(_D05P2RestoreRoot)Preparation\D05P2\D05P2RootAuthorization.props" />
+    <D05P2RootBoundPath Include="$(_D05P2RestoreFeed)" />
+    <D05P2RootBoundPath Include="$(_D05P2RestoreFeed)\*.nupkg" />
+    <D05P2RootBoundPath Include="$(_D05P2RestoreRoot).nuget" />
+    <D05P2RootBoundPath Include="$(_D05P2RestorePackages)" />
+    <D05P2RootBoundPath Include="$(_D05P2RestorePackages)\microsoft.net.test.sdk\17.11.1" />
+    <D05P2RootBoundPath Include="$(_D05P2RestorePackages)\microsoft.codecoverage\17.11.1" />
+    <D05P2RootBoundPath Include="$(_D05P2RestorePackages)\microsoft.testplatform.objectmodel\17.11.1" />
+    <D05P2RootBoundPath Include="$(_D05P2RestorePackages)\microsoft.testplatform.testhost\17.11.1" />
+    <D05P2RootBoundPath Include="$(_D05P2RestorePackages)\newtonsoft.json\13.0.1" />
+    <D05P2RootBoundPath Include="$(_D05P2RestorePackages)\xunit\2.9.2" />
+    <D05P2RootBoundPath Include="$(_D05P2RestorePackages)\xunit.abstractions\2.0.3" />
+    <D05P2RootBoundPath Include="$(_D05P2RestorePackages)\xunit.analyzers\1.16.0" />
+    <D05P2RootBoundPath Include="$(_D05P2RestorePackages)\xunit.assert\2.9.2" />
+    <D05P2RootBoundPath Include="$(_D05P2RestorePackages)\xunit.core\2.9.2" />
+    <D05P2RootBoundPath Include="$(_D05P2RestorePackages)\xunit.extensibility.core\2.9.2" />
+    <D05P2RootBoundPath Include="$(_D05P2RestorePackages)\xunit.extensibility.execution\2.9.2" />
+    <D05P2RootBoundPath Include="$(_D05P2RestorePackages)\xunit.runner.visualstudio\2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(_D05P2RestoreInScope)' == 'true'">
+    <ProjectReference Remove="@(ProjectReference)" />
+    <PackageReference Remove="coverlet.collector" />
+  </ItemGroup>
+
+  <Target Name="D05P2ValidateRestoreScope"
+          BeforeTargets="Restore"
+          DependsOnTargets="D05P2VerifyRootAuthorization">
+    <Error Condition="'$(_D05P2RestoreInScope)' != 'true'"
+           Text="D05 P2 restore requires the authorized root, exact net10.0 test project, candidate-local profile/feed/cache/config, and locked default-pruned settings." />
+    <Error Condition="'@(ProjectReference)' != ''
+        or '@(PackageReference->'%(Identity)|%(Version)', ';')' != 'Microsoft.NET.Test.Sdk|17.11.1;xunit|2.9.2;xunit.runner.visualstudio|2.8.2'"
+           Text="D05 P2 restore package/project references differ from the approved three-package graph." />
+  </Target>
+</Project>

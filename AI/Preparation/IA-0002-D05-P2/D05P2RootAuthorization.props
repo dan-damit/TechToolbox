@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <D05P2AuthorizedRootPath>C:\Users\dan\IA-0002-D05-P2-RootBindingRepair\</D05P2AuthorizedRootPath>
+    <D05P2AuthorizedTaskSha>1C63FA87CED86EC88B02110B14D129F3A03DE6796E80863150B4CAAA749011DB</D05P2AuthorizedTaskSha>
+  </PropertyGroup>
+  <ItemGroup>
+    <D05P2AuthorizedRoot Include="C:\Users\dan\IA-0002-D05-P2-RootBindingRepair\"
+                         TaskSha256="1C63FA87CED86EC88B02110B14D129F3A03DE6796E80863150B4CAAA749011DB" />
+    <D05P2AuthorizedAncestor Include="C:\" />
+    <D05P2AuthorizedAncestor Include="C:\Users" />
+    <D05P2AuthorizedAncestor Include="C:\Users\dan" />
+    <D05P2AuthorizedAncestor Include="C:\Users\dan\IA-0002-D05-P2-RootBindingRepair" />
+  </ItemGroup>
+</Project>
