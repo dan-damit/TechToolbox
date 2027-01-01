@@ -50,6 +50,9 @@ Diagnostics/
 # Archived task records
 /AI/Tasks/Archive/
 
+# AI Architecture and planning artifacts
+/AI/Architecture/
+
 # Preparation source is intentionally trackable.
 # Ignore generated preparation outputs.
 /AI/Preparation/**/*.binlog
