@@ -53,15 +53,8 @@ Diagnostics/
 # AI Architecture and planning artifacts
 /AI/Architecture/
 
-# Preparation source is intentionally trackable.
-# Ignore generated preparation outputs.
-/AI/Preparation/**/*.binlog
-/AI/Preparation/**/*.trx
-/AI/Preparation/**/*.json
-/AI/Preparation/**/*.log
-/AI/Preparation/**/*.tmp
-/AI/Preparation/**/*.bak
-/AI/Preparation/**/*.md
+# Preparation artifacts
+/AI/Preparation/
 
 # -----------------------------------------------------------------------------
 # TechShell packaging outputs
