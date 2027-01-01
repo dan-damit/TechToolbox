@@ -1,4 +1,10 @@
-# Temp
+# =============================================================================
+# TechToolbox - Repository Ignore Rules
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Temporary files and local state
+# -----------------------------------------------------------------------------
 *.tmp
 *.bak
 *.secrets.json
@@ -6,33 +12,66 @@ memory.json
 memory.history.json
 memory.history.json.*
 
-# Directories
-LogsAndExports/
-Out/
-/Out/TechShell/
-EndpointTrackingScripts/
-.venv/
+# -----------------------------------------------------------------------------
+# Logs, generated outputs, and build artifacts
+# -----------------------------------------------------------------------------
+*.log
 obj/
-/Bin/
 bin/
 artifacts/
-SecureCrimp/
-AI/Tasks/Archive/
-ModelTraining/
-actions-runner/
 TestResults/
-Diagnostics/
 test-output/
+LogsAndExports/
+Out/
 
-# TechShell packaging artifacts
+# -----------------------------------------------------------------------------
+# Local environments and development tooling
+# -----------------------------------------------------------------------------
+.venv/
+actions-runner/
+
+# -----------------------------------------------------------------------------
+# Local or excluded project directories
+# -----------------------------------------------------------------------------
+EndpointTrackingScripts/
+ModelTraining/
+Diagnostics/
+
+# -----------------------------------------------------------------------------
+# AI engineering workspace
+# -----------------------------------------------------------------------------
+
+# Generated evidence and artifacts
+/AI/Artifacts/
+
+# Generated diagnostic data; retain reusable scripts
+/AI/Diagnostics/*.json
+
+# Archived task records
+/AI/Tasks/Archive/
+
+# Preparation source is intentionally trackable.
+# Ignore generated preparation outputs.
+/AI/Preparation/**/*.binlog
+/AI/Preparation/**/*.trx
+/AI/Preparation/**/*.json
+/AI/Preparation/**/*.log
+/AI/Preparation/**/*.tmp
+/AI/Preparation/**/*.bak
+/AI/Preparation/**/*.md
+
+# -----------------------------------------------------------------------------
+# TechShell packaging outputs
+# -----------------------------------------------------------------------------
 /src/TechShell/**/AppPackages/
 /src/TechShell/**/publish/
 /src/TechShell/**/*.msix
 
-# Files
+# -----------------------------------------------------------------------------
+# Local and generated files
+# -----------------------------------------------------------------------------
 wordlist.txt
 TechToolbox.log
 CurrentTask.txt
 WatchJobID.txt
 ScenarioA-ExtractionMap.md
-*.log

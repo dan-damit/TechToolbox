@@ -1,0 +1,62 @@
+# IA-0002 D05: portable storage ownership engineering closeout
+
+**Disposition:** Read-only production planning and a managed synthetic ownership protocol implemented and tested. Not independent certification or deployment authorization.
+
+Parent HEAD: `6f54a01b4a9fce1d08771f8c84a59ee2b0ed5bbc`. Agent HEAD and parent gitlink: `d473d19d914057e70f5ca0e3b8ef09434306becb`. The worktrees had owner changes before this campaign. No staging, commits, remote operations, package acquisition, intentional network access, protected native-gate edits, or historical certification edits were performed.
+
+## What ships and what stays inactive
+
+- [Production lifecycle composition](../../src/TechToolbox.Agent/Retrieval/ProductionSourceIndexLifecycle.cs) exposes an internal, opt-in read-only planning factory. It uses the artifact resolver's installation scope and existing manifest, dense, lexical, runtime, operation and canonical-head roots. It does not instantiate authority material, choose a retrieval route, change a PowerShell command, or run during startup. The existing operation and canonical-head resolvers intentionally retain their different path rules.
+- [Production advisor](../../src/TechToolbox.Agent/Retrieval/PortableStoragePlanning.cs) locates the fixed `SemanticIndexOwnership\v1` namespace without creating it. Even an unknown version or incomplete ownership container blocks adoption; it cannot return a usable route or lifecycle stamp. `LegacyUnenrolled` is advisory and only returned without portable evidence or caller expectations. This inspector is not consulted by legacy retrieval or writes, and there is no production portable writer, reader, activation or repair path.
+- The legacy planner observes only the supplied closed role list, refuses lexical overlap, reparse ancestors, unsupported names and case aliases within a directory, and bounds the scan to 4,096 entries, depth 32, and 32 MiB of file data. Missing roles are separate from positively opened empty roles. It returns read-only raw entries and a deterministic framed SHA-256 digest of **observations**, never a stable capture or a verified import. An incomplete scan returns no partial digest. SHA-256 is byte integrity, not object identity, exclusivity, or authorization.
+- [Storage-neutral evidence contracts](../../src/TechToolbox.Agent/Retrieval/PortableStorageEvidence.cs) separate the observation interface, route, descriptor, lifecycle stamp and exact generation facts from file locking. There is no physical-effect or reservation API and no SQLite backend.
+- [Managed fixture adapter](../../src/TechToolbox.Agent/Retrieval/PortableStorageFixture.cs) only operates in a dedicated GUID-named direct child of the system temp root. Production composition cannot instantiate it through an enrollment setting. Fixture evidence has distinct record purposes and a synthetic role layout. It creates no real index record and never accepts a legacy tree or imports an index.
+
+## Fixture identity, concurrency and recovery
+
+- Route evidence binds scope, sequence, epoch, mode, domain, descriptor and the exact selected transition. A create-only transition record links the exact predecessor before one replacement of the route file; acknowledgement requires readback. Reachable history is validated, so a loose intent or an unexplained stage cannot select a domain. A previously selected ID cannot be reused, even if its directory disappears; a leftover candidate directory is not adopted. Retirement does not resurrect legacy or erase the predecessor domain. Exact historical replay returns evidence of the original transition with no lifecycle stamp, not permission to serve that route.
+- A stable file gates participating processes: shared for inspection/publication, exclusive for route changes. A per-domain mutex serializes publishers and lifecycle observations. Locks are opened, not recreated, and marker bytes are checked on open handles. Waits are cancellation-aware and bounded per acquisition. A known older route is `Stale`; a fork, foreign scope/domain, or incompatible expected stamp cannot publish. Scope and descriptor include marker evidence but **not** qualified native identity or OS-account custody. Copying all valid markers can defeat this synthetic model; marker equality is not treated as an ownership guarantee.
+- The closed synthetic writer preserves exact source, generation, modality, and incarnation in immutable typed facts. It rejects duplicate or case-conflicting generation keys and reused incarnations. It persists a create-only `.intent` before writing payload bytes and a `.commit` only after verifying the payload. Reads validate the committed byte population and exact chained stamps under the domain mutex. These are successful fixture cuts over the registered synthetic population, not production lifecycle cuts.
+- Missing or staged routes, unselected history residue, dirty evidence and missing/changed committed payloads refuse. Recognized dirty-intent diagnostics distinguish payload absent, payload present with exact expected bytes, and payload present with different bytes. None is automatically repaired, replayed, deleted, or voted clean. Invalid/forked records produce `Conflict`; unknown schemas produce `Unsupported`. An old, internally coherent whole-tree rewind is not always detectable without separately retained evidence.
+
+## Deviations and deferred gates
+
+- Control records reuse strict canonical operation JSON with a purpose/version-bound digest rather than defining a new binary control codec. The advisory raw census frames its purpose, schema, counted role sets, and ordered key segments; it is a separate observational format, **not** the architecture's final raw/logical/physical/import-map registry. No legacy JSON is reserialized to establish equality.
+- Fixture publications use immutable intent/payload/commit triplets instead of replacing a mutable `Publishing`/`Clean` head. The clean stamp is derived from the validated chain. The bounded scan holds the domain mutex; it does not implement the production `P -> G -> S -> M -> leaf` protocol or claim freshness for unregistered writers. `Flush(true)` and same-directory moves are managed fixtures, not power-loss or namespace-durability qualification.
+- The synthetic subset has no manifest/attempt, canonical, ledger, handoff, retention, recovery/prune, worker, trust, or operation mutation adapter. Existing direct calls still operate on ordinary legacy stores; no portable store delegates to them. Complete legacy-path inventory and exclusion, actual-object and handle custody (including alias/hard-link resistance and redirected storage), typed reference/provenance projection, complete generation-format verification, and stable source custody remain preconditions for enrollment. The advisory runtime role is deliberately coarse and not a complete registry. A future adapter must reject governed locations at actual legacy persistent-call edges before activation. No enrollment interface can be enabled by marker contents or path selection.
+- No migration, legacy semantic-index access or modification, route cutover, positive GC reservation, quarantine, deletion, purge, P2, or Stage 2 execution was performed or enabled. The existing GC refusal and production metadata containment code was not changed. SQLite, restore continuity, production durability and storage qualification remain deferred.
+
+## Offline validation
+
+Windows, .NET SDK `10.0.405`, xUnit v2/VSTest, `net10.0`; telemetry disabled for .NET invocations.
+
+```powershell
+dotnet --version
+dotnet build .\src\TechToolbox.Agent\TechToolbox.Agent.csproj --no-restore -p:NuGetAudit=false --nologo
+dotnet test .\src\TechToolbox.Agent\Tests\TechToolbox.Agent.Tests.csproj --no-restore -p:NuGetAudit=false --nologo --filter 'FullyQualifiedName~PortableStorageOwnershipTests|FullyQualifiedName~SemanticIndexMaintenanceRunnerTests|FullyQualifiedName~CompositeSourceIndexCoordinatorTests|FullyQualifiedName~Phase9BKnowledgeRetrievalRuntimeTests|FullyQualifiedName~GovernedGenerationGcTests|FullyQualifiedName~SourceIndexMetadataPublicationTests'
+```
+
+- Final Agent build: 0 warnings, 0 errors. Final filtered tests: **99 passed, 0 failed, 0 skipped**; 220 test compilation warning lines, none in changed files. Earlier runs caught an ambiguous schema constant (11 compile errors on build), and two test compilation defects (theory parameter accessibility and a missing temp helper). Each was repaired and rerun. An intermediate five-group run passed 83 tests before the final coverage additions.
+- Isolation replay: the same six-group `dotnet test` command with `--no-build` added and `TT_LocalDataRoot` set to a fresh `tt-portable-regression-*` temporary directory also passed 99/99. The temporary directory was removed. Earlier selected tests supplied synthetic data roots as fixtures; the isolation replay additionally redirects the ambient artifact resolver.
+- Ownership tests exercised restart on clean fixture evidence, exact replay, stale and forked routes, cross-domain publication refusal, domain ID reuse, distinct modalities, unknown and malformed schemas, noncanonical bytes, digest damage, retained dirty evidence, changed payload, root marker replacement and missing locks. Two separate-process races used ready/release file barriers to prove one winner from a shared predecessor, one for route selection and one for generation publication; concurrent observations remained coherent. A separate process exercised the actual production planning factory on a synthetic root with and without ownership namespace residue.
+- The advisory golden digest was independently recomputed with PowerShell big-endian framing and `SHA256.HashData` (`94696E2942070B41E5ADE6C423F957402FDF582B6AF58E1B12A7009FB2AB1D9C`). The initial independent Python attempt exited 9009 because no interpreter was installed; nothing was installed.
+- PowerShell module static parse via `[System.Management.Automation.Language.Parser]::ParseFile`: 0 parser errors. No live module import/startup or PSGallery installer was run because startup creates storage directories. Compatibility evidence is the unchanged PowerShell surface and targeted managed indexing, retrieval, inventory/maintenance and refusal tests. Native tests and the whole solution suite were not run.
+- Fixture interruption states were constructed on disk and reopened. This does not substitute for killing the fixture process at every route/payload publication boundary, simulating a power failure, or proving native replacement/containment. Existing metadata interruption regressions ran separately under their own protocol.
+- `git diff --cached --name-only` in both repositories remained empty. `git diff --check` reported no whitespace errors; Git did report existing working-tree line-ending conversion warnings.
+
+## SHA-256 manifest
+
+Exact working-tree source bytes; paths relative to parent repository. This is provenance for review, not authority to execute.
+
+```text
+E5C7B6425AD10C7A3A494416FD03791C6602AF2A60AE9CE810F9CD6E27F2E2C6  src/TechToolbox.Agent/Retrieval/PortableStorageEvidence.cs
+7CEF9BC2E47BD3EE2A8A27B900BEE4389831C94EA60A04311001894BB8203F25  src/TechToolbox.Agent/Retrieval/PortableStorageFixture.cs
+847AE9BA582A05515D0B1E677F3E82A6CB08826602A95E73FC409E65AB20F897  src/TechToolbox.Agent/Retrieval/PortableStoragePlanning.cs
+703F08AC4A4C6B06DE4962051E7DEC21840DDC4ACBF3618426190987481BF776  src/TechToolbox.Agent/Retrieval/ProductionSourceIndexLifecycle.cs
+BE2671ECDA0D287C6890E2A9AABB8ADC4D382DB6EB8FA388D2118BE9A87DF2CC  src/TechToolbox.Agent/Tests/EpochB5Harness/Program.cs
+09F2E69B9011E1AB5AC912A804A4F99A2F5B57A44D646FD84DAE84C0F711BA2E  src/TechToolbox.Agent/Tests/PortableStorageOwnershipTests.cs
+```
+
+## Independent Luna High handoff
+
+Independently verify these fingerprints, the production factory's lack of a mutation path, the closed fixture namespace, and the unchanged legacy/GC refusal boundaries. Repeat the filtered suite and independently inspect predecessor history, dirty-versus-committed evidence, and exact-route races. Report separate dispositions for advisory production behavior, synthetic protocol correctness and unqualified deployment requirements. Before proposing later enablement, require complete role/participant accounting and adversarial process-death tests at each actual fixture publication boundary, then separately authorized native and continuity qualification. This closeout certifies none of those later gates.
