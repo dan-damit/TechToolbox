@@ -126,6 +126,10 @@ Get-Command -Module TechToolbox | Sort-Object Name
 | Test-TechAgentProvider | Validate LLM provider configuration and optional live connectivity test. | |
 | Use-TechAgentTaskTemplate | List, filter, preview, pick, open, or copy reusable TechAgent task templates. | Interactive |
 
+`Invoke-TechAgent` shows the iteration within the current attempt and labels restarts as `Attempt 2`, `Attempt 3`, and so on. `idle` is the time since the last recorded progress, not the total time spent in the iteration. If bounded retries end in an HTTP 429, the run reports the provider failure without restarting the task in another retry tier.
+
+OpenAI GPT Astra and Sol models pace requests against an estimated 900,000 tokens per rolling minute, leaving headroom below a 1,000,000 TPM quota. The budget includes estimated prompt tokens and the configured output allowance; it does not shorten prompts or lower output limits. The client also honors provider retry delays for these models. Other clients and processes can still consume the shared provider quota, and Luna's pacing is unchanged.
+
 ### TechAgent NOAA Payload Diagnostics
 
 Use this when you need schema/key-shape visibility for NOAA payloads without printing full raw JSON.

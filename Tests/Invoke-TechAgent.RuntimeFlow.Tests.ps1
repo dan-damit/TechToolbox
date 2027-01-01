@@ -46,14 +46,35 @@ Describe 'Invoke-TechAgent runtime flow helpers' {
         $shortLine.Text | Should -Match '\s+$'
         $shortLine.Width | Should -BeLessThan $longLine.Width
     }
+
+    It 'labels an iteration restart and ignores interleaved legacy traces after a marker' {
+        $state = @{}
+        Update-TTAgentTraceStateFromLine -TraceLine 'Iteration 2/5 start' -AgentState $state
+        (Get-TTAgentStatusFromState -State $state) | Should -Be 'Iteration 2/5'
+        Update-TTAgentTraceStateFromLine -TraceLine '__TT_ITERATION__:3/5' -AgentState $state
+        Update-TTAgentTraceStateFromLine -TraceLine '__TT_ITERATION__:1/8' -AgentState $state
+        Update-TTAgentTraceStateFromLine -TraceLine 'Iteration 4/5 start' -AgentState $state
+        (Get-TTAgentStatusFromState -State $state) | Should -Be 'Iteration 1/8 | Attempt 2'
+        Update-TTAgentTraceStateFromLine -TraceLine '__TT_ITERATION__:2/8' -AgentState $state
+        (Get-TTAgentStatusFromState -State $state) | Should -Be 'Iteration 2/8 | Attempt 2'
+    }
+
+    It 'measures idle time from the same instant for deserialized and offset timestamps' {
+        $timestamp = [DateTimeOffset]::UtcNow.AddSeconds(-4).ToOffset([TimeSpan]::FromHours(9)).ToString('o')
+        $snapshot = ('{{"LastProgressUtc":"{0}"}}' -f $timestamp) | ConvertFrom-Json
+        foreach ($value in @($timestamp, $snapshot.LastProgressUtc)) {
+            $state = @{ currentIteration = 2; totalIterations = 5; runtimeLastProgressUtc = $value }
+            (Get-TTAgentStatusFromState -State $state) | Should -Match '^Iteration 2/5 \| idle [4-9]s$'
+        }
+    }
 }
 
 
 # SIG # Begin signature block
 # MIImyAYJKoZIhvcNAQcCoIImuTCCJrUCAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCCnTo/U5PbD39TI
-# TMvGUwZZhQJMXpfy9YQ3YkiEcg3KZ6CCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCCEA0wf8ot8k7nk
+# EvciCWb2gIS4VHWfaiPsowlmcBOxuqCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
 # 5+/bUOIIQBhaMA0GCSqGSIb3DQEBDAUAMGUxCzAJBgNVBAYTAlVTMRUwEwYDVQQK
 # EwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5jb20xJDAiBgNV
 # BAMTG0RpZ2lDZXJ0IEFzc3VyZWQgSUQgUm9vdCBDQTAeFw0yMjA4MDEwMDAwMDBa
@@ -230,31 +251,31 @@ Describe 'Invoke-TechAgent runtime flow helpers' {
 # RGF0YSBTeXN0ZW1zIFMuQS4xJDAiBgNVBAMTG0NlcnR1bSBDb2RlIFNpZ25pbmcg
 # MjAyMSBDQQIQaUxS13LZ+T2yWtALNyBsbTANBglghkgBZQMEAgEFAKCBhDAYBgor
 # BgEEAYI3AgEMMQowCKACgAChAoAAMBkGCSqGSIb3DQEJAzEMBgorBgEEAYI3AgEE
-# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCDg
-# +FisWWbmwuWc78Elw+W+sOtegW9OW2Dqf+RoQLda1zANBgkqhkiG9w0BAQEFAASC
-# AYDJu26SmmZGUiwzXau3XS2qFiUto53rB59Uo+R1Hfyy/o1VJt7xpOJDe9D0dOl5
-# g5QK5i1B/JEsZ51YXwlUpI4knDU2ILB0SMhRC5Sr6bLMurDUoZgmEcMtBxJD4tNO
-# QhGhC9vTA2VsORI3Squc4nkS91pqt+ozWQGIopnLiAAjCscMuzzKJ3iXDbepo9h/
-# m79NVdU9bYtonC+7eO3IbC/vW/+pvMg67NiXyNdSgpnF1sUosZkRLRKcPXMqrzSi
-# TLXA4vJ8GV1W0NfcsFkQiEDIUyF5xCE/tw5kr5KPTdtGHtYI1wyZmkRYZrLeWytV
-# BuOqwy58f8cnTEPES1K4Du2GU96PXAGZYct+XbL6gJViBUz1nRh07FWymr+D+TLa
-# jKxFiObxSunO8mHklNzdZmHHHQg1SPnmoxIN/BaVp3J9xS/uma3oUlqn6dBHm05I
-# jdU0ZDxDuyeU+kfTunEMyy9WuRsUs0f2hBate26w9IkKmjUajIVV+ePvIqCbhm3/
-# eGOhggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
+# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCCG
+# Zbi2hozTFKmD++5LRfLpoUQw08W58H8/JFEkhvVWoDANBgkqhkiG9w0BAQEFAASC
+# AYBuKU2QGG9aJaZ0rh5mC876ZB7E9FgwUY1DfcoK1Hy60gNAK7tl7VCsy9ljj+tR
+# vprz7XPkQDPaencVs2Qj1KYwho/zJU0AoXcxqBjjv3YaE1xoDjrPQfxcLMUr+tYe
+# BqA8xxgsmo+y+jvzImk0hDSxwltsv85uSYS3Jb+KDRCrEOUTgzRyULrGE6p3Yqrz
+# JoPJF9ZWPJtqrK7ANYCaXjJxZvPt2px4ya9/KtYvG+COwb4RDXYNytmhe4aiSZPs
+# HQ7BAj/hnSridWb0Lq+wpTVtVQhtwRqDGvZiS90jKj1z3dWUcvoxmxFcEJv4q+uF
+# eSRV/YhYn7beBjafW+nCYYZmgHEnBQ5dH7oqItUe44VrqcfKh/KHTn8omWbAnGvQ
+# x9QFnALK8SCxgQol7ANQE5NsgDv0wvLRX4CEsEzZMxzfaTQVpDhFfq6Ihngb04FY
+# cGncIc3Tfr+nl0muG64otQjsTl8YZuIgjMsZGYDu7oXs3QrgSFQMZe1sSCNeNoTb
+# 0ZKhggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
 # UzEXMBUGA1UEChMORGlnaUNlcnQsIEluYy4xQTA/BgNVBAMTOERpZ2lDZXJ0IFRy
 # dXN0ZWQgRzQgVGltZVN0YW1waW5nIFJTQTQwOTYgU0hBMjU2IDIwMjUgQ0ExAhAI
 # T9wzT35FTtvDD4/5khg1MA0GCWCGSAFlAwQCAQUAoGkwGAYJKoZIhvcNAQkDMQsG
-# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjI0MTYxNDM2WjAvBgkqhkiG
-# 9w0BCQQxIgQgEk6lqtICs1+7yjkIvyizmY3J0mZEH6frahBGClGRTjUwDQYJKoZI
-# hvcNAQEBBQAEggIASGugZ+zoKB5twdFv36RlN/ApoRxMT4p6KxRUoZyMd7Nf5Vip
-# L8/wWjVILBLuhuo0iHnblyPhkvmJfR8r0YgosHnFkSqNXouAc38Ux5Xlh9gXuT4G
-# UHHvzZLMIV50ND1IiyyeALsy7QP/2S81utEiuFBhaNJVf9s6egl/B9r2F7qO1QlP
-# PZQgCnRh76aY9Os2rHL6v1UwUbaTX3xg9QCqPI14ulp8BmfWsEBrH//5XVdI8X91
-# 62VGQkXcL7puZpKDajcCKZl07bHD3J1wSLLWqyQybHbL4hd26p8ugHv0gXLlfOna
-# bgjR4XQCrBulAKMDNTbMhsqkrCs0N5LNT/TMLF159kzbeKhkANnK22RfPM07SSpW
-# z4Bw+tSIKNj6/trums+ZLxnrdtChpPUeyJerGbYi2k4XcvleFJTYsZWF1hqafQHv
-# Da1QfLXLByFLYU+l3KGcKu6aLW4meAfW/paW3Vtdgge0AeGzIaHahLHaKr2LUarN
-# wqFZ8hfnZi2YTPU8Z4XqKVBtO4qMf/RINCposX0HVZAbu9+uPePtMQqYFvKHBcdR
-# UjO3WrZxV3PHeCp4nJGfEX1P9HxxKUzTzaJuTQoNv1PONmy7Oc37sAxGRQWjLIzI
-# CLV71TSWi9jbfRmhyVMaJJMNywfBKXwIDHqnYRl2Uym1iBNNXpfenj+3fTI=
+# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjcwMTAxMDUyOTMyWjAvBgkqhkiG
+# 9w0BCQQxIgQgGqlYalwt9PIH9rvkFCD/YPgAyg3fwAi7BZTRtafR810wDQYJKoZI
+# hvcNAQEBBQAEggIAAClD2vgWgrJn9RBp9Cf51Jc9hw1GXIYvzCFPzBotSbLo1UGI
+# zPY2JGPzoCePHaNg2ndRWmHNTInp7/hrq7O0umWGAt/XwTMPrm61wWQBbSD2kUIy
+# fSuobhMuNFKOvDvIaDJlDH0b6R9LpEolEGX5uFPqSIwOO/ZIQMeflykY0lmKo5tO
+# V+Dyoq5WOnOMZFpR1aPjARGnSCrVLV1X6ZdlA2XVLW104Y1bCIF2xi2fMmf9Jzza
+# 7fPL1cDP3vukBN1r41Qb/WNcG9yN5c199X0ukv2Hi/+u5s6OPUBC+HnVBUAcE3s8
+# dcB4abMNrOLovo/pGF4IL1TlE11N43GhfKZx3+dSZCvpPR6/Jymuxu6xUW6H5n2g
+# wLvMjG+NgxJxQFa3wRZYZ5sEmG4b/wtCGro7Kc8dh1NwReNyZZFsuMdYIMANNC6O
+# 7aCRgpdpSDHITmSfHTFhMWnTVHGahjoyhgeA/MBH5rqzRAiQPO1M9jSTqR0bu/bi
+# S2YZDx92cDmxV+D75neufC4Cx2jj3jF41/jeOJFcByw++fjKtasnHNFcxPPrppLp
+# leAHzpPWoc32aTWclCjK8FJKXLIwk7yc1j+E5u61fQAZ9mioL9MWznoNjcLDb/Lk
+# 1ytAcpdEkc+n/d9fWmVP/Wa6cHSNH6HilB2GNFaga8MHxQbywE1yXN45K5I=
 # SIG # End signature block

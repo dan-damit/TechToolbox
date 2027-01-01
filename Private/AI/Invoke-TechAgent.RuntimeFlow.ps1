@@ -9,13 +9,17 @@ function Update-TTAgentTraceStateFromLine {
         return
     }
 
-    if ($TraceLine -match '__TT_ITERATION__:(\d+)/(\d+)') {
-        $AgentState['currentIteration'] = [int]$Matches[1]
+    if ($TraceLine -match '^__TT_ITERATION__:(\d+)/(\d+)$') {
+        $iteration = [int]$Matches[1]
+        if ($iteration -eq 1 -or -not $AgentState['iterationAttempt']) {
+            $AgentState['iterationAttempt'] = [int]$AgentState['iterationAttempt'] + 1
+        }
+        $AgentState['currentIteration'] = $iteration
         $AgentState['totalIterations'] = [int]$Matches[2]
         return
     }
 
-    if ($TraceLine -match 'Iteration\s+(\d+)/(\d+)\s+start') {
+    if (-not $AgentState['iterationAttempt'] -and $TraceLine -match 'Iteration\s+(\d+)/(\d+)\s+start') {
         $currentIter = [int]$Matches[1]
         $totalIters = [int]$Matches[2]
 
@@ -65,21 +69,26 @@ function Get-TTAgentStatusFromState {
     }
 
     $status = 'Iteration {0}/{1}' -f $State['currentIteration'], $State['totalIterations']
+    if ($State['iterationAttempt'] -gt 1) {
+        $status += ' | Attempt {0}' -f $State['iterationAttempt']
+    }
     if (-not [string]::IsNullOrWhiteSpace([string]$State['runtimePhase'])) {
         $status += ' | {0}' -f [string]$State['runtimePhase']
     }
     if (-not [string]::IsNullOrWhiteSpace([string]$State['runtimeOperation'])) {
         $status += ' | {0}' -f [string]$State['runtimeOperation']
     }
-    if (-not [string]::IsNullOrWhiteSpace([string]$State['runtimeLastProgressUtc'])) {
-        try {
-            $lastProgressUtc = [DateTimeOffset]::Parse([string]$State['runtimeLastProgressUtc'])
-            $idleSeconds = [Math]::Max(0, [Math]::Round(([DateTimeOffset]::UtcNow - $lastProgressUtc).TotalSeconds))
-            $status += ' | idle {0}s' -f $idleSeconds
-        }
-        catch {
-            # Runtime progress remains best-effort.
-        }
+    $progress = $State['runtimeLastProgressUtc']
+    $lastProgressUtc = [DateTimeOffset]::MinValue
+    if ($progress -is [DateTime] -or $progress -is [DateTimeOffset]) {
+        $lastProgressUtc = [DateTimeOffset]$progress
+    }
+    elseif ($progress -is [string]) {
+        $null = [DateTimeOffset]::TryParse($progress, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::AssumeUniversal, [ref]$lastProgressUtc)
+    }
+    if ($lastProgressUtc -ne [DateTimeOffset]::MinValue) {
+        $idleSeconds = [Math]::Max(0, [Math]::Floor(([DateTimeOffset]::UtcNow - $lastProgressUtc).TotalSeconds))
+        $status += ' | idle {0}s' -f $idleSeconds
     }
     if ($State['lastToolName']) {
         $status += ' | Tool: {0}' -f $State['lastToolName']
@@ -233,8 +242,8 @@ function Wait-TTInternalTerminalState {
 # SIG # Begin signature block
 # MIImyAYJKoZIhvcNAQcCoIImuTCCJrUCAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCC6c5mVeIn4v2zZ
-# mPM2gGa5gi/lX/fGCwxoXtiUzNF/jaCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCDOgvyyteCX/2qY
+# 3wsE0rSwgGysThX/z9tvNTdfXHYfqKCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
 # 5+/bUOIIQBhaMA0GCSqGSIb3DQEBDAUAMGUxCzAJBgNVBAYTAlVTMRUwEwYDVQQK
 # EwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5jb20xJDAiBgNV
 # BAMTG0RpZ2lDZXJ0IEFzc3VyZWQgSUQgUm9vdCBDQTAeFw0yMjA4MDEwMDAwMDBa
@@ -411,31 +420,31 @@ function Wait-TTInternalTerminalState {
 # RGF0YSBTeXN0ZW1zIFMuQS4xJDAiBgNVBAMTG0NlcnR1bSBDb2RlIFNpZ25pbmcg
 # MjAyMSBDQQIQaUxS13LZ+T2yWtALNyBsbTANBglghkgBZQMEAgEFAKCBhDAYBgor
 # BgEEAYI3AgEMMQowCKACgAChAoAAMBkGCSqGSIb3DQEJAzEMBgorBgEEAYI3AgEE
-# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCB0
-# As7gjofou7bUcFMoEuzvRCnIZvztgihGHceHRSrATzANBgkqhkiG9w0BAQEFAASC
-# AYCiMwV8DE/ItLGMr7VAECejaqgw1KrkYTD8GTaueBwad+SOKCCkZYjgG4uvbnlT
-# T0Kkuq3IBjo10rX/9mV0Vc7M0tSvOoUBjAOhfDzEX7xVs0i7IfBoABqwHFiM0h/W
-# rvTi3tj3JGEFpU23I5CnvbNsPNs4SK3q5q8BciOaPsFiczPQtYzb2eAIBuA9h6wz
-# exPWF5Yw82PurceaQt3jsbrTEgDfO2gsTp+sf1akgzsAS8u6rPJU/rcYI8pSngWo
-# gO0Ft6pPvlOahdMQ8Sz6sMda+h5vCjjoNK8wpkp3ZsrCyCmOJw74BmfBEZPhStJv
-# xVnRRWe9jT8+2JdkVcajAPmKmfRjZKRtuQDjSu5oTCeZPLBBPBFBXxmfouEPTjvN
-# A8pJGyjOgt8Fhn7jc7dCtxoCFxWRhEy6zWTB47QFPD8TmQ++k2PERIy7Dm5f79oQ
-# P1020I+NayNvo0TV+k/trtTmMulW4lrmc09iyL8uWCcOsto3MY/1tP2dIJDTqyZP
-# MPyhggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
+# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCBr
+# /gkIZCky9QvS/p151zr63o4y/mMW9lMhGsRUIeklhDANBgkqhkiG9w0BAQEFAASC
+# AYCC87LTCwec8nqbspsZsX7AtZvTM6gTCGDGr9eS4MasAmYJXfVM3/hwoaygeBJ5
+# y0nPB1EhW20fb51PpZXCZpwqciUJqwOInRTNz+XUjw29yKEGP3Vi25a1TM4sElLZ
+# udJH8vEXjbLUvDMihzzXQgvCHc5rBBVCzDuHb/dcSVRZHBR5/x/dyOr0K+tusRI0
+# YP7JBn8bhclK0LXsMFDxV4lRHHSoeEpncfPDWV5CSYhdnaMuZXlvl+HxE7mz0b/T
+# KJCvE7O/0bXXPEDlnkkmX2tF1PCNrIt9oNay1qZpsVthagQK+bMOCpxGlGMGDP8V
+# oSnedIJ3jDyeJzWGmJrePOGvv3hv7bVP/mHzlGd+tu/KNVKoWX4RggL8JgwncZ+n
+# S3u83yZPHbK2aU1pF2vRp5ICSTZXw2LVHGEM0J2sco8pWwM7UeLq03c/xCOIiER0
+# w2GtdRj/IbDLW/lTY2Uf6awNSJyCS7EkaWaPubDAg0SRB8/wAwTTST7lC/HPLki2
+# cx2hggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
 # UzEXMBUGA1UEChMORGlnaUNlcnQsIEluYy4xQTA/BgNVBAMTOERpZ2lDZXJ0IFRy
 # dXN0ZWQgRzQgVGltZVN0YW1waW5nIFJTQTQwOTYgU0hBMjU2IDIwMjUgQ0ExAhAI
 # T9wzT35FTtvDD4/5khg1MA0GCWCGSAFlAwQCAQUAoGkwGAYJKoZIhvcNAQkDMQsG
-# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjI0MTYxNDMyWjAvBgkqhkiG
-# 9w0BCQQxIgQgHmfOl+9v1bq+wj0SnZOwOfxVoPepGslguYXt3ixi6akwDQYJKoZI
-# hvcNAQEBBQAEggIAQJTL22bLdnO6L+mN30Uv9RlbiFZ06owkNh9Zeowm4R3PyDwT
-# nqUEOxHGW1ml5zDwOFQaZC79LqeEakusRThpUL4Kz9F453ryUGVQNDVtruVFOi1X
-# 0IGdyAzr6Y1BlJUAfcY1VbbzGOMa+79gHhl4Lm6qAzRuXzcKeMZbNzw4lYPnGzqi
-# SnzkcPD7vUEbq3w+NC4WHUqE1VJghJ6dXNYneGWb4kxd/85fLqJtLN7muEefUUBZ
-# RPU0/NvrHnYHSAFgtL644zTBeLyqzzwGlUZdh2pDeePh/VghsS5ISmSJT/zI+BTI
-# mSLwFGB//7Q9AxMOtM3Le6oaQ7p2xzQ4CXl8XGgRMEhgsIzM2jZ18nu3sG/+Lend
-# SyU46L7jtqnLj7aAeIoT+uTZ7c9ENYAd5GDKk2wZOqlkQxLfHhskecGzVtMaijHP
-# KzmLH5ZjSjTU5JFsVPJG/kBOw4RxQRMUZpGdUPMWabYeyKoJp26tsrZYnehH1klC
-# Kp9HdWn/NLi0XzbrjzPtHx2cNtruytjSTFt2tMonkKZywZVQrdLMsZhm5mLlgxyS
-# Mfw8aaWC/ksRMthct9W/qQcVdrxJ8CHgGcC3Ll5gvZJ6AC/HoHJEubptSMnfJQoI
-# uwSMoSTbsdXgyEtxZO6CNzNtEsLZIYHhLYpc3Gs25FeOQrGuzNbobfT5yk0=
+# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjcwMTAxMDUyOTI2WjAvBgkqhkiG
+# 9w0BCQQxIgQg8zV++qyI4rgQjXdkjqXbjf2jK9TZvqFviR6EXs7a3+EwDQYJKoZI
+# hvcNAQEBBQAEggIAUoQ+s8y82RxxbNpDAl2rW0Q9b30MUDB5mZxZimWo/m//1H3y
+# LavwECOme35zgry0/+iItAe8pBSk1CSGUtyL3XChWQSqp+840jFEaEzVOOfj52Gs
+# zIZdfdHv0iooPIj/9qozVLmNxpTrN9IM4IdmVKcd8JMcAt0yl9jgIUq/dsG8DBXu
+# WvPuTIysa5rB28HZTAA72c9H3aATWFWVz4DSZJji6nl4hnkrvc20FLMiEjaGKC/c
+# /sthPRAOxoHnFMO7+GeOm/ocoryoI1PZuaaVFQh7s13a3tTad7a+a8aWMM+PyOzr
+# /4/M3o1TOm+qR5d/ea0PbuPY+6Q6q08ntPllWv9l/hjPHtgRTUvs9DtJjB4Kp252
+# sR9fnQbJSjjY1xGYumdLPF29SiTyff4WLtO4hirBypPZSWQryDwLUGmPRQhLanNM
+# HAgrAHyunLMU8WwMo1iSQCeMmfTZDNpMgm22bmDkR4IyYH51PqpUaj8yQOmt9vE3
+# dSK02TZcRVcoI0NHlNVK/qLRCNpeVRbjIBXuuGtklEsb4hgHVfMuVqF/mXPJwCCe
+# zrOS0TI+j4gKkNAu5trYS4HYxJSl1dhUYzRvSCe/FPfGLwGAGuyC2EWDQTVPNRKl
+# CW7vSz1xNNWRxWFYR3KGUQ8crTVB9Pz95RoZQPzlnPBXTyAGnpu10Hzc3Jo=
 # SIG # End signature block

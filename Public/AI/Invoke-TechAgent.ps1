@@ -2568,7 +2568,7 @@ finally {
                         ) {
                             $agentState['runtimePhase'] = [string]$runtimeSnapshot.Phase
                             $agentState['runtimeOperation'] = [string]$runtimeSnapshot.CurrentOperation
-                            $agentState['runtimeLastProgressUtc'] = [string]$runtimeSnapshot.LastProgressUtc
+                            $agentState['runtimeLastProgressUtc'] = $runtimeSnapshot.LastProgressUtc
                         }
                     }
                     catch {
@@ -2632,8 +2632,8 @@ finally {
             # Define terminal states
             $terminalStates = @{
                 'AGENT_COMPLETED' = @{
-                    Level   = 'Ok'
-                    Message = 'Tech agent completed.'
+                    Level   = 'Info'
+                    Message = ''
                     Return  = $true
                 }
                 'AGENT_FAILED'    = @{
@@ -3370,6 +3370,9 @@ finally {
             $markdownStatus = 'Success'
         }
 
+        if ($agentProcessStarted) {
+            Write-Log -Level Ok -Message 'Tech agent completed.'
+        }
         return $message
     }
     catch {
@@ -3494,8 +3497,8 @@ finally {
 # SIG # Begin signature block
 # MIImyAYJKoZIhvcNAQcCoIImuTCCJrUCAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCBsdljUgjsevquF
-# ZbQoB47WH+dVKHPFCjPVXoApsuuOLaCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCA4SY6RK2+26qJa
+# t9rJY8Dm1MbVNoAn6zpOL7xvAuoqeKCCIFgwggWNMIIEdaADAgECAhAOmxiO+dAt
 # 5+/bUOIIQBhaMA0GCSqGSIb3DQEBDAUAMGUxCzAJBgNVBAYTAlVTMRUwEwYDVQQK
 # EwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5jb20xJDAiBgNV
 # BAMTG0RpZ2lDZXJ0IEFzc3VyZWQgSUQgUm9vdCBDQTAeFw0yMjA4MDEwMDAwMDBa
@@ -3672,31 +3675,31 @@ finally {
 # RGF0YSBTeXN0ZW1zIFMuQS4xJDAiBgNVBAMTG0NlcnR1bSBDb2RlIFNpZ25pbmcg
 # MjAyMSBDQQIQaUxS13LZ+T2yWtALNyBsbTANBglghkgBZQMEAgEFAKCBhDAYBgor
 # BgEEAYI3AgEMMQowCKACgAChAoAAMBkGCSqGSIb3DQEJAzEMBgorBgEEAYI3AgEE
-# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCBD
-# qCrlJWNZQsKQ0tixsihCH+LALhB67XyXhkxsA9QuxjANBgkqhkiG9w0BAQEFAASC
-# AYCvpQCl1K792Cgo8k73Sb2wYjeR9ORJdkqaWe3mcS3/ZiVsZp5GBQpusOmytbkG
-# AxhZLsihwDm83NfqSvijWyLAuqYv27ELZ3fGkYN6bkSf93kk8X59gALpMatZCmv8
-# Ode8A2slIN9gDo6D2ntASvYouq3h1VTTceIFEONGb7b6uya0uJh7b7KdQ83JMCN2
-# 83nJWZL5iRRX6DvY6gYOdVajo0H2r4qbQphxVsrtjEc79MGQBrreqywYBUnygJMO
-# 0m7ZmXdL7+hr4ghkDF+j9PPwZU5zPU+NeYfogt93LJk5+QBf/abRc2lwQHZXpH0V
-# t0FxJct6vLGrxR+s1W9wDbJe+WrXjzbrPNjgjW8cnY01PpDlnVF+yAGh80DpxjYk
-# 8vYwLufP0eL0QfsvK+MrFoEQIG11t9x3O2/6TA7UMKN47tUWwx2rIer3YV7ss0QB
-# Rxx9CeWbD0I6XZDXIHFUARZ37rdkg3XEpTbbBqoeemGxLNoslb9JWXMen1lE9Hu0
-# dAuhggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
+# MBwGCisGAQQBgjcCAQsxDjAMBgorBgEEAYI3AgEVMC8GCSqGSIb3DQEJBDEiBCD/
+# /KFfvMn5mEOK1B3aFr0Lv5uB2mgi7cqA8PnzebMdETANBgkqhkiG9w0BAQEFAASC
+# AYCR7WgyrsrlwVjCYCZQrM1S7SOt6+nXrv+dAGWl/8mOGyEvIBelIH3659n3ZtMb
+# 9xRELhqZz319UAYi2BPmoSV8tI2DUKPN3eNmbwE9pmggumkl4aWBbaV0h6KgYdZk
+# vlG0o0eiTczlr//owwubeN3pKACgiErxuZJznfRA8x6Fwml47H8RxwFN8O5YDtb4
+# 2TaCXeM2fK6FKljszjgREnqBzVEWjvOebULOKZJsdcGWabgB8vVTxyK/BmALU6D7
+# lTcuKNlbXyeUHKXwaDGsQWnw7Prwvl3WmRnCXuCkuPIwkpD0tTrgcoW7/PuchT0r
+# vOSDT655WlKK5H34rn+2h/mCDgBQw6CnrtpENgqxK1VVyMNfLR8TODDTQlECPS8K
+# 6Dtq+2IoFsNHKJ+A90NIuMvVQHGyEJgl9y4znm7r4s+2Jk0vKJ4rsw/TsYOocXHZ
+# 333PuJS+Nwp0ug3tM40IXV3AmbFhXCfiK7FghRcVJivKbI9g1oFZWepLJOzoLhXo
+# SguhggMmMIIDIgYJKoZIhvcNAQkGMYIDEzCCAw8CAQEwfTBpMQswCQYDVQQGEwJV
 # UzEXMBUGA1UEChMORGlnaUNlcnQsIEluYy4xQTA/BgNVBAMTOERpZ2lDZXJ0IFRy
 # dXN0ZWQgRzQgVGltZVN0YW1waW5nIFJTQTQwOTYgU0hBMjU2IDIwMjUgQ0ExAhAI
 # T9wzT35FTtvDD4/5khg1MA0GCWCGSAFlAwQCAQUAoGkwGAYJKoZIhvcNAQkDMQsG
-# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjI0MTkzOTM3WjAvBgkqhkiG
-# 9w0BCQQxIgQg+Epy9FXqLEcWKxIXqgHU9lFtESuc+fPX++VKBACPPscwDQYJKoZI
-# hvcNAQEBBQAEggIAsQH15jEemlwddMzJtYh06pRcd8DjT+JNEcXegEs8KlFQHDg5
-# FhxDARBbANQwDIuTnpj8SqZTTKXM9IE0PQ0b4+YAtOF+HgDyWK5KVTFBWN3JkHXx
-# dbow9yni4sgKrlq0tZnQCSCTAHoSCY/4XKwzH9tCxey57qhyUVUfiacFFDVpM6Zy
-# Er/6nJZsqMQv/VyidZKB6Sn+aKMLypUA43xQn9eYfEDXMNlJMNB8JRKxbY5QmKYZ
-# 9NvQuvv6Djqj1qvfFbnSu88l++XhAtpU6QXPF+budD5nkdPQPpj+6x6YvbkF8EOV
-# wuc3v2q25qORILowcD4HP8dS6MkhKehPxRp2P/UaQoJF1t+7n3b3J17ks1aVXxl0
-# 1oPYwHCD2V8jYEgGwtP8YEYqIOAFeLf0sZ4rpSXvKe+yGJAUTZWa7dqiFuqGxU5p
-# 2DWmysi6bg6s5aboS7TR7WBd/BfQsSU/LgXP++aGpa6058XblSOVIC4kRusm3iUm
-# JP7TeFjDWC04e/+AJmu1FOrqEuzOgzoJfPZZxAE9QrxI+nuE3RpAR+Oj4xmkV7tu
-# s8jqqh2tdcsyAD9uC7KWefN6iSUhU3D44Jikf47Cyji1e25yMU9fpUZSS+Bssr8H
-# V2rm9gqgXELIeCqY9QvRhsoFN22VjafxmJe3f73q42jg4XgvXeiQeFe9s78=
+# CSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjcwMTAxMDUyOTI5WjAvBgkqhkiG
+# 9w0BCQQxIgQgCGTUyevEZaR7YDzNbL/qdfssuSbIoHX1LYB6urXvv7gwDQYJKoZI
+# hvcNAQEBBQAEggIAFJN5h+BszMEvE+XVSs7kBbDiFT6XXlvYWMUOj9tR1RynqRZt
+# PI3E9or0gexh9yRtRUofR3Ac6J8arGTmZgd44aosMuFoCCl/H/E+I5nXxp1vxuuY
+# PpIUDkgnXnEoBC7Syo0fGCHCyLVrZXdI77n184HXywtxZCYM6j/+fgLsiIXn8Nv2
+# 7F7h+glo7pXu4Qihip+gGGkeotuz/GUxt5FpNZFN2AetFrKPV8Bf6KzmjdFAU1Yj
+# GTpQiUPth2LuY9+3W296c0VCpr19/1tjyyxC2eq+i5YlNd/A5mH2UHjL2bi3wyTK
+# ddezXc1eUzDupVSoqOhR2007NHSMl9MHyhOFnmlgqtPxpb7mBkQPtOXk06AfSE1K
+# JBS61c0+KZ34jUhTx5slM36EfmBSmD9Q6/ByFrmhPJcxSU8Ht/fI++g0TYhkaqi/
+# 07KfFe8wcbUEnhNPUDLfw0eROMsJxXZqru/X4GZTT1n/PyiDpTsMB8hmY8aN3F3m
+# HMXemA4F5YXkKi2wy90DfXeqpQBo35FnG7QM0tm3xI9pHwWFOzx3gmwWZLw1UeCZ
+# BsJ4kHGvUJ0Lc7HV9koJiY182U5TB2V0ESYgIJESNqI8EYTnzBcheTAotHaoMDcB
+# fgMLmYOb+NTT1GmPifuuhg73NSoqbUXPl/3i8I8M9WGeLMSbHQXrZQ4f1H8=
 # SIG # End signature block
