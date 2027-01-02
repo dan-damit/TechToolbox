@@ -31,6 +31,63 @@ Describe 'Invoke-TechAgent runtime assembly selection' {
         }
     }
 
+    It 'refuses a different loaded runtime in both public entrypoints before initialization' {
+        $repoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).ProviderPath
+        $runtime = Resolve-TTAgentRuntimeAssemblyPath -ModuleRoot $repoRoot
+        $runtime | Should -Not -BeNullOrEmpty
+        $fixture = Join-Path $TestDrive 'different-module'
+        $packaged = Join-Path $fixture 'AgentRuntime\TechToolbox.Agent'
+        $null = New-Item -ItemType Directory -Path $packaged
+        Copy-Item -LiteralPath $runtime -Destination $packaged
+        $job = Start-Job -ArgumentList $repoRoot, $runtime, $fixture -ScriptBlock {
+            param($Repo, $Runtime, $Fixture)
+            $ErrorActionPreference = 'Stop'
+            . (Join-Path $Repo 'Private\AI\Resolve-TTAgentRuntimeAssemblyPath.ps1')
+            . (Join-Path $Repo 'Public\AI\Invoke-TechAgent.ps1')
+            . (Join-Path $Repo 'Public\AI\Test-TechAgentMcpConnection.ps1')
+            $script:ModuleRoot = $Fixture
+            function Get-ModuleRoot { $script:ModuleRoot }
+            function Initialize-TechToolboxRuntime { throw 'TRIED_INITIALIZATION' }
+            $null = [Reflection.Assembly]::LoadFrom($Runtime)
+            foreach ($entrypoint in @({ Invoke-TechAgent -Prompt 'no launch' }, { Test-TechAgentMcpConnection })) {
+                try { & $entrypoint; throw 'UNEXPECTED_SUCCESS' }
+                catch { $_.Exception.Message }
+            }
+        }
+        try {
+            $messages = @(Receive-Job -Job $job -Wait -ErrorAction Stop)
+            $messages.Count | Should -Be 2
+            foreach ($message in $messages) { $message | Should -Match '^TT_AGENT_RUNTIME_IDENTITY_MISMATCH:' }
+        }
+        finally { Remove-Job -Job $job -Force }
+    }
+
+    It 'refuses an on-disk build that does not match the child launch identity' {
+        $runtime = Resolve-TTAgentRuntimeAssemblyPath -ModuleRoot (Join-Path $PSScriptRoot '..')
+        $runtime | Should -Not -BeNullOrEmpty
+        { Import-TTAgentRuntimeAssembly -AssemblyPath $runtime -ExpectedModuleVersionId ([guid]::NewGuid()) } |
+            Should -Throw '*TT_AGENT_RUNTIME_IDENTITY_MISMATCH*'
+    }
+
+    It 'pins the default adapter and its manifest to the selected module, not process-wide paths' {
+        $fixture = Join-Path $TestDrive 'owned-adapter'
+        $directory = Join-Path $fixture 'AgentRuntime\TechToolbox.LocalMcpAdapter'
+        $null = New-Item -ItemType Directory -Path $directory -Force
+        $adapter = Join-Path $directory 'TechToolbox.LocalMcpAdapter.dll'
+        [IO.File]::WriteAllText($adapter, 'fixture')
+        $original = $env:TT_AGENT_LOCAL_MCP_ADAPTER_PATH
+        try {
+            $env:TT_AGENT_LOCAL_MCP_ADAPTER_PATH = Join-Path $TestDrive 'other-module\adapter.dll'
+            $server = [pscustomobject]@{
+                name = 'techtoolbox-local'; arguments = @('%TT_AGENT_LOCAL_MCP_ADAPTER_PATH%', '--server-name', 'techtoolbox-local')
+            }
+            Set-TTDefaultLocalMcpRuntime -Server $server -ModuleRoot $fixture
+            $server.arguments | Should -Be @($adapter, '--server-name', 'techtoolbox-local',
+                '--module-manifest', (Join-Path $fixture 'TechToolbox.psd1'))
+        }
+        finally { $env:TT_AGENT_LOCAL_MCP_ADAPTER_PATH = $original }
+    }
+
     It 'selects the packaged runtime when all candidates are present' {
         $runtimeRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('tt-runtime-selection-' + [guid]::NewGuid().ToString('N'))
         New-Item -ItemType Directory -Path $runtimeRoot -Force | Out-Null

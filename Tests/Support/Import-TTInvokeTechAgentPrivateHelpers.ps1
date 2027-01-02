@@ -2,6 +2,7 @@
 # The module uses this same directory as its private-function source; nothing is exported.
 $moduleRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $privateAiRoot = Join-Path $moduleRoot 'Private\AI'
+. (Join-Path $moduleRoot 'Private\Loader\Assert-TTLegacyStoragePath.ps1')
 if (-not (Test-Path -LiteralPath $privateAiRoot -PathType Container)) {
     throw "Production Private\AI helper directory not found: $privateAiRoot"
 }

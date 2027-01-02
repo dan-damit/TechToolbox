@@ -95,15 +95,18 @@ function Write-Log {
                 $leaf = Split-Path -Path $logFile -Leaf
             }
 
+            $logFile = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($logFile)
+            Assert-TTLegacyStoragePath -Path $logFile -File -InPlace
+
             # Ensure parent directory exists
             $dir = Split-Path -Path $logFile -Parent
-            if (-not [string]::IsNullOrWhiteSpace($dir) -and -not (Test-Path $dir)) {
+            if (-not [string]::IsNullOrWhiteSpace($dir) -and -not (Test-Path -LiteralPath $dir)) {
                 New-Item -Path $dir -ItemType Directory -Force | Out-Null
             }
 
             # Only write if we definitely have a file name
             if (-not [string]::IsNullOrWhiteSpace($leaf)) {
-                Add-Content -Path $logFile -Value $formatted
+                Add-Content -LiteralPath $logFile -Value $formatted -ErrorAction Stop
             }
             else {
                 if ($enableConsole) {
@@ -112,9 +115,7 @@ function Write-Log {
             }
         }
         catch {
-            if ($enableConsole) {
-                Write-Host "Failed to write log to ${logFile}: $($_.Exception.Message)" -ForegroundColor Yellow
-            }
+            Write-Warning "Failed to write log to ${logFile}: $($_.Exception.Message)"
         }
     }
 }

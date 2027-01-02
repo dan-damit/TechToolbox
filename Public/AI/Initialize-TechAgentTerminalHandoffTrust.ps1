@@ -19,10 +19,7 @@ function Initialize-TechAgentTerminalHandoffTrust {
     if (-not [OperatingSystem]::IsWindows()) { throw 'TERMINAL_HANDOFF_TRUST_REQUIRES_WINDOWS' }
     if (-not $PSCmdlet.ShouldProcess('Current-user TechToolbox terminal-handoff trust anchor', 'Create once or validate existing trust')) { return }
 
-    $moduleRoot = Get-ModuleRoot
-    $assemblyPath = Resolve-TTAgentRuntimeAssemblyPath -ModuleRoot $moduleRoot
-    if ([string]::IsNullOrWhiteSpace($assemblyPath)) { throw 'TechToolbox.Agent runtime assembly is unavailable.' }
-    $assembly = [System.Reflection.Assembly]::LoadFrom($assemblyPath)
+    $assembly = Import-TTAgentRuntimeAssembly -ModuleRoot (Get-ModuleRoot)
     $hostType = $assembly.GetType('TechToolbox.Agent.Retrieval.TerminalHandoffTrustHost', $true)
     $method = $hostType.GetMethod('ProvisionCurrentUserTrust', [System.Reflection.BindingFlags]::Public -bor [System.Reflection.BindingFlags]::Static)
     if ($null -eq $method) { throw 'Trusted terminal-handoff provisioning host is unavailable.' }

@@ -353,6 +353,12 @@ function Invoke-TechAgent {
         )
     }
 
+    $moduleRoot = Get-ModuleRoot
+    $agentRuntimeAssembly = Import-TTAgentRuntimeAssembly -ModuleRoot $moduleRoot
+    $agentAssemblyPath = $agentRuntimeAssembly.Location
+    $null = $agentRuntimeAssembly.GetType('TechToolbox.Agent.Core.DestructiveAuthorizationScope', $true)
+    Import-TTAgentSqliteNativeDependency -AgentAssemblyPath $agentAssemblyPath
+
     # Initialize the TechToolbox runtime and load agent configuration
     Initialize-TechToolboxRuntime
     $cfg = $script:cfg.settings.agent
@@ -735,39 +741,9 @@ Hard requirement:
     }
 
     try {
-        $moduleRoot = Get-ModuleRoot
-        $agentAssemblyPath = Resolve-TTAgentRuntimeAssemblyPath -ModuleRoot $moduleRoot
-
-        if ([string]::IsNullOrWhiteSpace($agentAssemblyPath)) {
-            throw "TechToolbox.Agent assembly not found. Install the packaged agent runtime or build/publish src\TechToolbox.Agent."
-        }
-
         $markdownRuntimeAssemblyPath = $agentAssemblyPath
         $markdownPromptPreflightSummary = $promptPreflightSummary
         $markdownReasoningEffortSettings = $reasoningEffortSettings
-
-        # Invoke-TechAgent now uses an internal terminal-state wait loop.
-        # Keeping this self-contained avoids helper load drift and improves reliability.
-        $destructiveAuthorizationScopeTypeLoaded = $false
-        try {
-            $null = [TechToolbox.Agent.Core.DestructiveAuthorizationScope]
-            $destructiveAuthorizationScopeTypeLoaded = $true
-        }
-        catch {
-            try {
-                Import-TTAgentSqliteNativeDependency -AgentAssemblyPath $agentAssemblyPath
-                [void][System.Reflection.Assembly]::LoadFrom($agentAssemblyPath)
-                $null = [TechToolbox.Agent.Core.DestructiveAuthorizationScope]
-                $destructiveAuthorizationScopeTypeLoaded = $true
-            }
-            catch {
-                throw ("Unable to load required TechToolbox.Agent runtime types from '{0}': {1}" -f $agentAssemblyPath, $_.Exception.Message)
-            }
-        }
-
-        if (-not $destructiveAuthorizationScopeTypeLoaded) {
-            throw ("Unable to load required type 'TechToolbox.Agent.Core.DestructiveAuthorizationScope' from '{0}'." -f $agentAssemblyPath)
-        }
 
         if ($Provider -eq 'ollama' -and -not [string]::IsNullOrWhiteSpace($Model)) {
             $normalizedModelName = $Model.Trim()
@@ -852,9 +828,11 @@ Hard requirement:
                 $transcriptRoot = Join-Path $script:TT.LogsRoot 'TechAgentTranscripts'
             }
 
+            $transcriptRoot = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($transcriptRoot)
+            $transcriptPath = Join-Path $transcriptRoot ("TechAgent_{0}_{1}.txt" -f (Get-Date -Format 'yyyyMMdd_HHmmss'), $PID)
+            Assert-TTLegacyStoragePath -Path $transcriptPath -File -InPlace
             try {
                 $null = New-Item -ItemType Directory -Path $transcriptRoot -Force
-                $transcriptPath = Join-Path $transcriptRoot ("TechAgent_{0}_{1}.txt" -f (Get-Date -Format 'yyyyMMdd_HHmmss'), $PID)
                 Start-Transcript -Path $transcriptPath -Force | Out-Null
                 $transcriptStarted = $true
                 Write-Log -Level Info -Message ("Tech agent transcript started: {0}" -f $transcriptPath)
@@ -869,9 +847,11 @@ Hard requirement:
                 $markdownRoot = Join-Path $script:TT.LogsRoot 'TechAgentMarkdown'
             }
 
+            $markdownRoot = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($markdownRoot)
+            $markdownPath = Join-Path $markdownRoot ("TechAgent_{0}_{1}.md" -f (Get-Date -Format 'yyyyMMdd_HHmmss'), $PID)
+            Assert-TTLegacyStoragePath -Path $markdownPath -File -InPlace
             try {
                 $null = New-Item -ItemType Directory -Path $markdownRoot -Force
-                $markdownPath = Join-Path $markdownRoot ("TechAgent_{0}_{1}.md" -f (Get-Date -Format 'yyyyMMdd_HHmmss'), $PID)
             }
             catch {
                 $markdownPath = $null
@@ -1008,14 +988,7 @@ Hard requirement:
 
             if ($isAutoRoutingAlias) {
                 try {
-                    $llmClientFactoryType = $null
-                    try {
-                        $llmClientFactoryType = [TechToolbox.Agent.Llm.LlmClientFactory]
-                    }
-                    catch {
-                        $null = Add-Type -Path $agentAssemblyPath -ErrorAction Stop
-                        $llmClientFactoryType = [TechToolbox.Agent.Llm.LlmClientFactory]
-                    }
+                    $llmClientFactoryType = $agentRuntimeAssembly.GetType('TechToolbox.Agent.Llm.LlmClientFactory', $true)
 
                     if ($null -ne $llmClientFactoryType) {
                         $selectedPromptModel = $llmClientFactoryType::SelectModelForPrompt(
@@ -1178,8 +1151,12 @@ Hard requirement:
         $resolvedPromptHistoryItems = [Math]::Max(0, [Math]::Min(20, $resolvedPromptHistoryItems))
 
         if (-not [string]::IsNullOrWhiteSpace($memoryPath)) {
+            $memoryPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($memoryPath)
+            $memoryDirectory = Split-Path -Path $memoryPath -Parent
+            $memoryHistoryPath = Join-Path $memoryDirectory (([IO.Path]::GetFileNameWithoutExtension($memoryPath)) + '.history.json')
+            Assert-TTLegacyStoragePath -Path $memoryPath -File -InPlace
+            Assert-TTLegacyStoragePath -Path $memoryHistoryPath -File -InPlace
             try {
-                $memoryDirectory = Split-Path -Path $memoryPath -Parent
                 if (-not [string]::IsNullOrWhiteSpace($memoryDirectory)) {
                     $null = New-Item -ItemType Directory -Path $memoryDirectory -Force
                 }
@@ -1196,7 +1173,6 @@ Hard requirement:
                     Write-Log -Level Info -Message ("Initialized missing agent memory file: {0}" -f $memoryPath)
                 }
 
-                $memoryHistoryPath = Join-Path $memoryDirectory (([System.IO.Path]::GetFileNameWithoutExtension($memoryPath)) + '.history.json')
                 if (-not (Test-Path -LiteralPath $memoryHistoryPath -PathType Leaf)) {
                     Set-Content -LiteralPath $memoryHistoryPath -Value '[]' -Encoding utf8
                     Write-Log -Level Info -Message ("Initialized missing agent memory history file: {0}" -f $memoryHistoryPath)
@@ -1371,6 +1347,7 @@ Hard requirement:
                 }
 
                 $serverClone = $mcpServer | ConvertTo-Json -Depth 64 | ConvertFrom-Json -Depth 64
+                Set-TTDefaultLocalMcpRuntime -Server $serverClone -ModuleRoot $moduleRoot
                 $oauthProperty = $serverClone.PSObject.Properties['oauth']
                 if ($null -ne $oauthProperty -and $null -ne $oauthProperty.Value) {
                     $oauthConfig = $oauthProperty.Value
@@ -1561,7 +1538,9 @@ Hard requirement:
             OrchestratorRunDeadlineSeconds = $resolvedOrchestratorRunDeadlineSeconds
         }
 
-        $requestPath = Join-Path ([System.IO.Path]::GetTempPath()) ("techtoolbox-agent-request-{0}.json" -f ([guid]::NewGuid().ToString('N')))
+        $candidatePath = Join-Path ([System.IO.Path]::GetTempPath()) ("techtoolbox-agent-request-{0}.json" -f ([guid]::NewGuid().ToString('N')))
+        Assert-TTLegacyStoragePath -Path $candidatePath -File
+        $requestPath = $candidatePath
         $request | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $requestPath -Encoding utf8
 
         $effectiveToolCredential = $null
@@ -1593,7 +1572,9 @@ Hard requirement:
         }
 
         if ($null -ne $effectiveToolCredential) {
-            $toolCredentialPath = Join-Path ([System.IO.Path]::GetTempPath()) ("techtoolbox-agent-credential-{0}.clixml" -f ([guid]::NewGuid().ToString('N')))
+            $candidatePath = Join-Path ([System.IO.Path]::GetTempPath()) ("techtoolbox-agent-credential-{0}.clixml" -f ([guid]::NewGuid().ToString('N')))
+            Assert-TTLegacyStoragePath -Path $candidatePath -File
+            $toolCredentialPath = $candidatePath
             $effectiveToolCredential | Export-Clixml -LiteralPath $toolCredentialPath -Force
         }
 
@@ -1605,6 +1586,10 @@ Hard requirement:
         $childScript = @'
     $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+. (Join-Path $env:TT_ModuleRoot 'Private\AI\Resolve-TTAgentRuntimeAssemblyPath.ps1')
+$agentAssemblyPath = [System.IO.Path]::GetFullPath($env:TT_AGENT_ASSEMBLY_PATH)
+$loadedAgentAssembly = Import-TTAgentRuntimeAssembly -AssemblyPath $agentAssemblyPath `
+    -ExpectedModuleVersionId $env:TT_AGENT_ASSEMBLY_MVID
 $request = Get-Content -LiteralPath $env:TT_AGENT_REQUEST_PATH -Raw | ConvertFrom-Json
 if ($null -ne $request.McpConfigJson -and -not [string]::IsNullOrWhiteSpace([string]$request.McpConfigJson)) {
     [Environment]::SetEnvironmentVariable('TT_AGENT_MCP_CONFIG_JSON', [string]$request.McpConfigJson, 'Process')
@@ -1612,12 +1597,6 @@ if ($null -ne $request.McpConfigJson -and -not [string]::IsNullOrWhiteSpace([str
 if ($null -ne $request.RetrievalConfigJson -and -not [string]::IsNullOrWhiteSpace([string]$request.RetrievalConfigJson)) {
     [Environment]::SetEnvironmentVariable('TT_AGENT_RETRIEVAL_CONFIG_JSON', [string]$request.RetrievalConfigJson, 'Process')
 }
-$agentAssemblyPath = [System.IO.Path]::GetFullPath([string]$env:TT_AGENT_ASSEMBLY_PATH)
-if (-not (Test-Path -LiteralPath $agentAssemblyPath -PathType Leaf)) {
-    throw ("TechToolbox.Agent assembly not found at '{0}'." -f $agentAssemblyPath)
-}
-
-$loadedAgentAssembly = [System.Reflection.Assembly]::LoadFrom($agentAssemblyPath)
 $agentCoreType = $loadedAgentAssembly.GetType('TechToolbox.Agent.Core.AgentCore', $false)
 if ($null -eq $agentCoreType) {
     throw ("Unable to locate type 'TechToolbox.Agent.Core.AgentCore' in assembly '{0}'." -f $agentAssemblyPath)
@@ -1880,7 +1859,9 @@ finally {
 }
 '@
 
-        $childScriptPath = Join-Path ([System.IO.Path]::GetTempPath()) ("techtoolbox-agent-child-{0}.ps1" -f ([guid]::NewGuid().ToString('N')))
+        $candidatePath = Join-Path ([System.IO.Path]::GetTempPath()) ("techtoolbox-agent-child-{0}.ps1" -f ([guid]::NewGuid().ToString('N')))
+        Assert-TTLegacyStoragePath -Path $candidatePath -File
+        $childScriptPath = $candidatePath
         Set-Content -LiteralPath $childScriptPath -Value $childScript -Encoding utf8
 
         $startInfo = [System.Diagnostics.ProcessStartInfo]::new()
@@ -2163,6 +2144,7 @@ finally {
         }
 
         $startInfo.Environment['TT_AGENT_ASSEMBLY_PATH'] = $agentAssemblyPath
+        $startInfo.Environment['TT_AGENT_ASSEMBLY_MVID'] = $agentRuntimeAssembly.ManifestModule.ModuleVersionId.ToString('D')
         $startInfo.Environment['TT_LocalDataRoot'] = $script:TT.LocalDataRoot
         $startInfo.Environment['TT_ModuleRoot'] = $script:TT.ModuleRoot
         $startInfo.Environment['TT_AGENT_RUNTIME_RUN_ID'] = $runtimeRunId
@@ -3230,12 +3212,10 @@ finally {
                     $runtimeStatus.Phase = 'Postflight'
                     $runtimeStatus.PostflightStarted = $true
                     $runtimeStatus.LastProgressUtc = [DateTime]::UtcNow.ToString('o')
-                    $runtimeStatusTempPath = "$runtimeStatusPath.$([guid]::NewGuid().ToString('N')).tmp"
-                    $runtimeStatus | ConvertTo-Json -Depth 5 -Compress | Set-Content -LiteralPath $runtimeStatusTempPath -Encoding utf8
-                    [System.IO.File]::Move($runtimeStatusTempPath, $runtimeStatusPath, $true)
+                    Write-TTAgentRuntimeStatusAtomic -Path $runtimeStatusPath -Status $runtimeStatus
                 }
             }
-            catch { Write-Log -Level Warn -Message 'Unable to update bounded agent runtime postflight status.' }
+            catch { Write-Log -Level Warn -Message ("Unable to update bounded agent runtime postflight status: {0}" -f $_.Exception.Message) }
         }
 
         $runtimeTerminalCode = ''

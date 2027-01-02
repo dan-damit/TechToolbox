@@ -1,3 +1,24 @@
+function Write-TTAgentRuntimeStatusAtomic {
+    param([string]$Path, [object]$Status)
+
+    $tempPath = "$Path.$([guid]::NewGuid().ToString('N')).tmp"
+    Assert-TTLegacyStoragePath -Path $Path -File
+    Assert-TTLegacyStoragePath -Path $tempPath -File
+    $bytes = [Text.Encoding]::UTF8.GetBytes(($Status | ConvertTo-Json -Depth 5 -Compress))
+    $ownedStage = $false
+    try {
+        $stream = [IO.File]::Open($tempPath, 'CreateNew', 'Write', 'None')
+        $ownedStage = $true
+        try { $stream.Write($bytes, 0, $bytes.Length) }
+        finally { $stream.Dispose() }
+        [IO.File]::Move($tempPath, $Path, $true)
+        $ownedStage = $false
+    }
+    finally {
+        if ($ownedStage) { [IO.File]::Delete($tempPath) }
+    }
+}
+
 function Get-TTAgentPostflightDecision {
     [CmdletBinding()]
     param(
@@ -56,7 +77,6 @@ function Get-TTAgentPostflightDecision {
         try {
             if ($status.PostflightStarted) {
                 $status.PostflightCompleted = $true
-                $completed = $true
             }
             $status.LastProgressUtc = [DateTime]::UtcNow.ToString('o')
             if ($terminalCode -eq 'COMPLETED' -and $achieved) {
@@ -74,13 +94,11 @@ function Get-TTAgentPostflightDecision {
             $status.CurrentOperation = ''
             $status.CurrentToolName = ''
             $status.CurrentOperationStartedUtc = $null
-            $tempPath = "$RuntimeStatusPath.$([guid]::NewGuid().ToString('N')).tmp"
-            $status | ConvertTo-Json -Depth 5 -Compress | Set-Content -LiteralPath $tempPath -Encoding utf8
-            [System.IO.File]::Move($tempPath, $RuntimeStatusPath, $true)
+            Write-TTAgentRuntimeStatusAtomic -Path $RuntimeStatusPath -Status $status
+            $completed = $completed -or [bool]$status.PostflightCompleted
         }
         catch {
-            # Final status persistence is best-effort, matching the caller's
-            # existing postflight behavior.
+            Write-Warning "Unable to finalize bounded agent runtime postflight status: $($_.Exception.Message)"
         }
     }
 

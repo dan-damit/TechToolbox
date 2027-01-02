@@ -123,8 +123,9 @@ if (-not (Test-Path -Path 'variable:script:TT')) {
 }
 
 # --- Authoritative application and runtime data roots ---
+. (Join-Path $script:ModuleRoot 'Private\Loader\Assert-TTLegacyStoragePath.ps1')
 $script:TT['ModuleRoot'] = $script:ModuleRoot
-$script:TT['LocalDataRoot'] = Join-Path $env:LOCALAPPDATA 'TechToolbox'
+$script:TT['LocalDataRoot'] = Resolve-TTLocalDataRoot
 $script:TT['ConfigDefaultsPath'] = Join-Path $script:TT.ModuleRoot 'Config\config.json'
 $script:TT['ConfigPath'] = Join-Path $script:TT.LocalDataRoot 'Config\config.json'
 $script:TT['SecretsTemplatePath'] = Join-Path $script:TT.ModuleRoot 'Config\config.secrets.json'
@@ -276,6 +277,9 @@ else {
 
 # --- Lazy runtime initialization (config/logging/etc.) ---
 function Initialize-TechToolboxRuntime {
+    if ((Resolve-TTLocalDataRoot) -ne $script:TT.LocalDataRoot) {
+        throw 'GC_LOCALAPPDATA_ROOT_MISMATCH: The profile changed after module import. Start a fresh PowerShell process.'
+    }
     if ($script:TT_RuntimeReady) { return }
 
     try {

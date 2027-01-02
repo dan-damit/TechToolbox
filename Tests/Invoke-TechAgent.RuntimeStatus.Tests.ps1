@@ -135,11 +135,15 @@ Describe 'Invoke-TechAgent runtime terminal-status postflight' {
             ToolCallsCompleted    = 1
             FinalResponseProduced = $true
             PostflightStarted     = $true
-            PostflightCompleted   = $true
+            PostflightCompleted   = $false
             Phase                 = 'Postflight'
+            LastProgressUtc       = ''
+            CurrentOperation      = 'postflight'
+            CurrentToolName       = ''
+            CurrentOperationStartedUtc = $null
         } | ConvertTo-Json | Set-Content -LiteralPath $script:statusPath -Encoding utf8
 
-        $result = Get-TTAgentPostflightDecision -RuntimeStatusPath $script:statusPath -ProcessId $script:expectedProcessId -RunId $script:expectedRunId -TaskExecutionSucceeded $true -PostflightSucceeded $true -PostflightCompleted $true -FinalizeArtifact
+        $result = Get-TTAgentPostflightDecision -RuntimeStatusPath $script:statusPath -ProcessId $script:expectedProcessId -RunId $script:expectedRunId -TaskExecutionSucceeded $true -PostflightSucceeded $true -FinalizeArtifact
         $written = Get-Content -LiteralPath $script:statusPath -Raw | ConvertFrom-Json
 
         $result.ArtifactCorrelated | Should -BeTrue
@@ -152,6 +156,7 @@ Describe 'Invoke-TechAgent runtime terminal-status postflight' {
         $written.FinalResponseProduced | Should -BeTrue
         $written.PostflightCompleted | Should -BeTrue
         $written.TerminalState | Should -Be 'Completed'
+        $written.Phase | Should -Be 'Completed'
     }
 
     It 'preserves failed reconciliation terminal evidence through successful-looking postflight and legacy text' {
@@ -167,6 +172,10 @@ Describe 'Invoke-TechAgent runtime terminal-status postflight' {
             PostflightStarted     = $true
             PostflightCompleted   = $false
             Phase                 = 'Postflight'
+            LastProgressUtc       = ''
+            CurrentOperation      = ''
+            CurrentToolName       = ''
+            CurrentOperationStartedUtc = $null
         } | ConvertTo-Json | Set-Content -LiteralPath $script:statusPath -Encoding utf8
 
         $result = Get-TTAgentPostflightDecision -RuntimeStatusPath $script:statusPath -ProcessId $script:expectedProcessId -RunId $script:expectedRunId -TaskExecutionSucceeded $true -PostflightSucceeded $true -LegacyTextFailure $false -FinalizeArtifact

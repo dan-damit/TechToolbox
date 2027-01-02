@@ -25,10 +25,7 @@ function New-TechAgentTerminalHandoffPreviewAuthorization {
     if (-not $PSCmdlet.ShouldProcess("Preview authorization for plan $PlanRunId", 'Request scope-specific consent and issue bounded authorization')) { return }
     if ([Console]::IsInputRedirected -or [Console]::IsOutputRedirected) { throw 'Preview authorization requires an interactive console; consent was not obtained.' }
 
-    $moduleRoot = Get-ModuleRoot
-    $assemblyPath = Resolve-TTAgentRuntimeAssemblyPath -ModuleRoot $moduleRoot
-    if ([string]::IsNullOrWhiteSpace($assemblyPath)) { throw 'TechToolbox.Agent runtime assembly is unavailable.' }
-    $assembly = [System.Reflection.Assembly]::LoadFrom($assemblyPath)
+    $assembly = Import-TTAgentRuntimeAssembly -ModuleRoot (Get-ModuleRoot)
     $hostType = $assembly.GetType('TechToolbox.Agent.Retrieval.TerminalHandoffTrustHost', $true)
     $method = $hostType.GetMethod('IssueCurrentUserPreviewAuthorization', [System.Reflection.BindingFlags]::Public -bor [System.Reflection.BindingFlags]::Static, $null, [type[]]@([string], [string], [int]), $null)
     if ($null -eq $method) { throw 'Trusted Preview-authorization issuance host is unavailable.' }

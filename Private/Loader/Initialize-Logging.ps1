@@ -68,6 +68,8 @@ function Initialize-Logging {
 
     # Create directory only (defer file write until first log)
     if ($logFile) {
+        $logFile = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($logFile)
+        Assert-TTLegacyStoragePath -Path $logFile -File -InPlace
         try {
             $parent = Split-Path -Path $logFile -Parent
             if ($parent -and -not (Test-Path -LiteralPath $parent)) {

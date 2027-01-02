@@ -18,16 +18,90 @@ function Resolve-TTAgentRuntimeAssemblyPath {
 
     foreach ($candidatePath in $candidatePaths) {
         if (Test-Path -LiteralPath $candidatePath -PathType Leaf) {
-            $resolvedPath = (Resolve-Path -LiteralPath $candidatePath -ErrorAction SilentlyContinue)
-            if ($null -ne $resolvedPath) {
-                return [string]$resolvedPath.Path
-            }
-
-            return [string]$candidatePath
+            return (Resolve-Path -LiteralPath $candidatePath -ErrorAction Stop).ProviderPath
         }
     }
 
     return $null
+}
+
+function Import-TTAgentRuntimeAssembly {
+    [CmdletBinding(DefaultParameterSetName = 'Module')]
+    param(
+        [Parameter(Mandatory, ParameterSetName = 'Module')][string]$ModuleRoot,
+        [Parameter(Mandatory, ParameterSetName = 'Child')][string]$AssemblyPath,
+        [Parameter(Mandatory, ParameterSetName = 'Child')][guid]$ExpectedModuleVersionId
+    )
+
+    if ($PSCmdlet.ParameterSetName -eq 'Module') {
+        $AssemblyPath = Resolve-TTAgentRuntimeAssemblyPath -ModuleRoot $ModuleRoot
+        if ([string]::IsNullOrWhiteSpace($AssemblyPath)) {
+            throw 'TechToolbox.Agent assembly not found. Install the packaged agent runtime or build/publish src\TechToolbox.Agent.'
+        }
+    }
+
+    $stream = [IO.File]::OpenRead($AssemblyPath)
+    try {
+        $pe = [System.Reflection.PortableExecutable.PEReader]::new(
+            $stream, [System.Reflection.PortableExecutable.PEStreamOptions]::LeaveOpen)
+        try {
+            $metadata = [System.Reflection.Metadata.PEReaderExtensions]::GetMetadataReader($pe)
+            if ($metadata.GetString($metadata.GetAssemblyDefinition().Name) -cne 'TechToolbox.Agent') {
+                throw "TT_AGENT_RUNTIME_IDENTITY_MISMATCH: '$AssemblyPath' is not TechToolbox.Agent."
+            }
+            $moduleVersionId = $metadata.GetGuid($metadata.GetModuleDefinition().Mvid)
+        }
+        finally { $pe.Dispose() }
+    }
+    finally { $stream.Dispose() }
+
+    $diagnostic = "TT_AGENT_RUNTIME_IDENTITY_MISMATCH: The selected Agent at '$AssemblyPath' differs from the loaded or requested runtime. Start a fresh PowerShell process."
+    if ($PSCmdlet.ParameterSetName -eq 'Child' -and $moduleVersionId -ne $ExpectedModuleVersionId) {
+        throw $diagnostic
+    }
+
+    $pathComparison = if ($IsWindows) { [StringComparison]::OrdinalIgnoreCase } else { [StringComparison]::Ordinal }
+    foreach ($loaded in [AppDomain]::CurrentDomain.GetAssemblies()) {
+        if ($loaded.GetName().Name -eq 'TechToolbox.Agent' -and
+            (-not [string]::Equals($loaded.Location, $AssemblyPath, $pathComparison) -or
+                $loaded.ManifestModule.ModuleVersionId -ne $moduleVersionId)) {
+            throw $diagnostic
+        }
+    }
+
+    $assembly = [Reflection.Assembly]::LoadFrom($AssemblyPath)
+    if (-not [string]::Equals($assembly.Location, $AssemblyPath, $pathComparison) -or
+        $assembly.ManifestModule.ModuleVersionId -ne $moduleVersionId) {
+        throw $diagnostic
+    }
+
+    return $assembly
+}
+
+function Set-TTDefaultLocalMcpRuntime {
+    param([Parameter(Mandatory)]$Server, [Parameter(Mandatory)][string]$ModuleRoot)
+
+    $arguments = @($Server.arguments)
+    if ($Server.name -ine 'techtoolbox-local' -or $arguments.Count -eq 0 -or
+        $arguments[0] -notin @('%TT_AGENT_LOCAL_MCP_ADAPTER_PATH%',
+            '%TT_ModuleRoot%\AgentRuntime\TechToolbox.LocalMcpAdapter\TechToolbox.LocalMcpAdapter.dll')) {
+        return
+    }
+
+    $locations = @(
+        'AgentRuntime\TechToolbox.LocalMcpAdapter\TechToolbox.LocalMcpAdapter.dll'
+        'src\TechToolbox.Agent\TechToolbox.LocalMcpAdapter\bin\Release\net10.0\publish\TechToolbox.LocalMcpAdapter.dll'
+        'src\TechToolbox.Agent\TechToolbox.LocalMcpAdapter\bin\Release\net10.0\TechToolbox.LocalMcpAdapter.dll'
+        'src\TechToolbox.Agent\TechToolbox.LocalMcpAdapter\bin\Debug\net10.0\TechToolbox.LocalMcpAdapter.dll'
+    ) | ForEach-Object { Join-Path $ModuleRoot $_ }
+    $adapter = $locations | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+    if (-not $adapter) { $adapter = $locations[0] }
+
+    $arguments[0] = $adapter
+    if ($arguments -notcontains '--module-manifest') {
+        $arguments += @('--module-manifest', (Join-Path $ModuleRoot 'TechToolbox.psd1'))
+    }
+    $Server.arguments = $arguments
 }
 
 # SIG # Begin signature block

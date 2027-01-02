@@ -60,6 +60,8 @@ function Test-TechAgentMcpConnection {
         [switch]$AsJson
     )
 
+    $agentRuntimeAssembly = Import-TTAgentRuntimeAssembly -ModuleRoot $script:ModuleRoot
+    $agentAssemblyPath = $agentRuntimeAssembly.Location
     Initialize-TechToolboxRuntime
 
     $agentSettings = Get-TTAgentConfigValue -ConfigObject $script:cfg.settings -KeyName 'agent'
@@ -115,45 +117,14 @@ function Test-TechAgentMcpConnection {
         [void]$allowedPathRoots.Add($resolvedAllowedPathRoot)
     }
 
-    $moduleRoot = $script:ModuleRoot
-    $assemblyCandidates = @(
-        (Join-Path $moduleRoot 'AgentRuntime\TechToolbox.Agent\TechToolbox.Agent.dll'),
-        (Join-Path $moduleRoot 'src\TechToolbox.Agent\bin\Release\net10.0\publish\TechToolbox.Agent.dll'),
-        (Join-Path $moduleRoot 'src\TechToolbox.Agent\bin\Release\net10.0\TechToolbox.Agent.dll'),
-        (Join-Path $moduleRoot 'src\TechToolbox.Agent\bin\Debug\net10.0\TechToolbox.Agent.dll')
-    )
-
-    $existingAssemblyCandidates = @(
-        foreach ($candidate in $assemblyCandidates) {
-            if (Test-Path -LiteralPath $candidate -PathType Leaf) {
-                Get-Item -LiteralPath $candidate -ErrorAction SilentlyContinue
-            }
-        }
-    )
-
-    $agentAssemblyPath = $null
-    if ($existingAssemblyCandidates.Count -gt 0) {
-        $agentAssemblyPath = (
-            $existingAssemblyCandidates |
-            Sort-Object -Property LastWriteTimeUtc -Descending |
-            Select-Object -First 1 -ExpandProperty FullName
-        )
-    }
-
-    if ([string]::IsNullOrWhiteSpace($agentAssemblyPath)) {
-        throw 'Unable to locate TechToolbox.Agent runtime assembly.'
-    }
-
-    [void][System.Reflection.Assembly]::LoadFrom($agentAssemblyPath)
-
     $jsonOptions = [System.Text.Json.JsonSerializerOptions]::new()
     $jsonOptions.PropertyNameCaseInsensitive = $true
     $jsonOptions.Converters.Add([System.Text.Json.Serialization.JsonStringEnumConverter]::new())
 
-    $mcpConfigType = [Type]::GetType('TechToolbox.Agent.Configuration.McpConfiguration, TechToolbox.Agent', $true)
-    $agentConfigurationType = [Type]::GetType('TechToolbox.Agent.Configuration.AgentConfiguration, TechToolbox.Agent', $true)
-    $agentModeType = [Type]::GetType('TechToolbox.Agent.Configuration.AgentMode, TechToolbox.Agent', $true)
-    $mcpBootstrapType = [Type]::GetType('TechToolbox.Agent.Mcp.McpBootstrap, TechToolbox.Agent', $true)
+    $mcpConfigType = $agentRuntimeAssembly.GetType('TechToolbox.Agent.Configuration.McpConfiguration', $true)
+    $agentConfigurationType = $agentRuntimeAssembly.GetType('TechToolbox.Agent.Configuration.AgentConfiguration', $true)
+    $agentModeType = $agentRuntimeAssembly.GetType('TechToolbox.Agent.Configuration.AgentMode', $true)
+    $mcpBootstrapType = $agentRuntimeAssembly.GetType('TechToolbox.Agent.Mcp.McpBootstrap', $true)
 
     $createForMode = $agentConfigurationType.GetMethod('CreateForMode', [type[]]@($agentModeType))
     $initializeAsync = $mcpBootstrapType.GetMethod('InitializeAsync', [type[]]@($agentConfigurationType, [System.Threading.CancellationToken]))
@@ -233,6 +204,7 @@ function Test-TechAgentMcpConnection {
         $serverClone = $server | ConvertTo-Json -Depth 64 | ConvertFrom-Json -Depth 64
         & $setObjectProperty -Object $serverClone -Name 'enabled' -Value $true
         & $setObjectProperty -Object $serverClone -Name 'requestTimeoutSeconds' -Value $TimeoutSeconds
+        Set-TTDefaultLocalMcpRuntime -Server $serverClone -ModuleRoot $script:ModuleRoot
         if ([string]::Equals([string]$serverClone.name, 'filesystem', [System.StringComparison]::OrdinalIgnoreCase)) {
             $serverClone = Compose-TTAgentFilesystemMcpServer `
                 -Server $serverClone `
